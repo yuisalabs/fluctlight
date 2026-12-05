@@ -1,4 +1,4 @@
-import { isLocked, lockNow, serial } from './session'
+import { ONE_TIME_KEYS_ALARM, isLocked, lockNow, pruneOneTimeKeys, serial } from './session'
 
 export type LockTiming = 'on-close' | 'never' | { minutes: number }
 
@@ -17,6 +17,7 @@ const lastActivity = async (): Promise<number | undefined> =>
 
 // Locks if the deadline passed, otherwise (re)arms or clears the alarm. Call inside serial().
 export async function enforceAutoLock(now: number): Promise<void> {
+  await pruneOneTimeKeys(now)
   if (await isLocked()) return
   const timing = await getLockTiming()
   const last = await lastActivity()
@@ -44,9 +45,9 @@ export async function setLockTiming(timing: LockTiming, now = Date.now()): Promi
   })
 }
 
-// Run on the alarm, at browser start and when a view reconnects.
+// Run on either alarm, at browser start and when a view reconnects.
 export const checkAutoLock = (now = Date.now()): Promise<void> => serial(() => enforceAutoLock(now))
 
 export function installAutoLock(): void {
-  chrome.alarms.onAlarm.addListener((alarm) => (alarm.name === AUTOLOCK_ALARM ? checkAutoLock() : undefined))
+  chrome.alarms.onAlarm.addListener((alarm) => (alarm.name === AUTOLOCK_ALARM || alarm.name === ONE_TIME_KEYS_ALARM ? checkAutoLock() : undefined))
 }

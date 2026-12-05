@@ -8,6 +8,7 @@ export class OneTimeKeyError extends Error {
 }
 
 const ONE_TIME_KEY_TTL = 10 * 60_000
+export const ONE_TIME_KEYS_ALARM = 'one-time-keys'
 
 type OneTimeKeys = Record<string, { key: string; expiresAt: number }>
 
@@ -46,14 +47,39 @@ export async function storeSessionKey(key: CryptoKey, since: number, now: number
   await session().set({ dataKey: await fromKey(key), lastActivity: now })
 }
 
-export async function lockNow(): Promise<void> {
-  await session().remove(['dataKey', 'lastActivity', 'oneTimeKeys'])
+// Sets keys to the live entries only and arms an alarm to drop the rest once they expire.
+async function saveLiveOneTimeKeys(keys: OneTimeKeys, now: number): Promise<void> {
+  const live = Object.fromEntries(Object.entries(keys).filter(([, k]) => k.expiresAt > now))
+  const last = Math.max(0, ...Object.values(live).map((k) => k.expiresAt))
+  if (!last) {
+    await session().remove('oneTimeKeys')
+    await chrome.alarms.clear(ONE_TIME_KEYS_ALARM)
+    return
+  }
+  await session().set({ oneTimeKeys: live })
+  await chrome.alarms.create(ONE_TIME_KEYS_ALARM, { when: last })
+}
+
+// Call inside serial().
+export const pruneOneTimeKeys = async (now: number): Promise<void> => saveLiveOneTimeKeys(await oneTimeKeys(), now)
+
+// Call inside serial(). The on-close lock keeps one-time keys so a capture page can still save.
+export async function lockNow(keepOneTimeKeys = false): Promise<void> {
+  await session().remove(keepOneTimeKeys ? ['dataKey', 'lastActivity'] : ['dataKey', 'lastActivity', 'oneTimeKeys'])
+  if (keepOneTimeKeys) await pruneOneTimeKeys(Date.now())
   await session().set({ lockCount: (await lockCount()) + 1 })
 }
 
-export const lock = (): Promise<void> => serial(lockNow)
+export const lock = (): Promise<void> => serial(() => lockNow())
+
+// For the background when the last view closes under the on-close rule.
+export const lockOnClose = (): Promise<void> => serial(() => lockNow(true))
 
 export const isLocked = async (): Promise<boolean> => !(await session().get('dataKey')).dataKey
+
+export async function restrictSessionStorage(): Promise<void> {
+  await session().setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })
+}
 
 const oneTimeKeys = async (): Promise<OneTimeKeys> =>
   ((await session().get('oneTimeKeys')).oneTimeKeys as OneTimeKeys | undefined) ?? {}
@@ -65,19 +91,19 @@ export const issueOneTimeKey = (): Promise<string> =>
     const token = b64(randomBytes(16))
     const keys = await oneTimeKeys()
     const now = Date.now()
-    for (const [t, k] of Object.entries(keys)) if (k.expiresAt <= now) delete keys[t]
     keys[token] = { key: await fromKey(key), expiresAt: now + ONE_TIME_KEY_TTL }
-    await session().set({ oneTimeKeys: keys })
+    await saveLiveOneTimeKeys(keys, now)
     return token
   })
 
 // Call inside serial(). Consumes the token whether or not the caller's work succeeds.
 export async function takeOneTimeKey(token: string): Promise<CryptoKey> {
+  const now = Date.now()
   const keys = await oneTimeKeys()
   const entry = Object.hasOwn(keys, token) ? keys[token] : undefined
-  if (!entry) throw new OneTimeKeyError('unknown or used one-time key')
   delete keys[token]
-  await session().set({ oneTimeKeys: keys })
-  if (entry.expiresAt <= Date.now()) throw new OneTimeKeyError('one-time key expired')
+  await saveLiveOneTimeKeys(keys, now)
+  if (!entry) throw new OneTimeKeyError('unknown or used one-time key')
+  if (entry.expiresAt <= now) throw new OneTimeKeyError('one-time key expired')
   return toKey(entry.key)
 }

@@ -59,10 +59,20 @@ export function installChromeFake() {
   const local = storageArea('local', onChanged)
   const session = storageArea('session', onChanged)
   const alarms = new Map<string, chrome.alarms.Alarm>()
+  let sessionAccessLevel: string | undefined
   const onAlarm = event<(alarm: chrome.alarms.Alarm) => void>()
 
   const fake = {
-    storage: { local, session, onChanged },
+    storage: {
+      local,
+      session: {
+        ...session,
+        async setAccessLevel({ accessLevel }: { accessLevel: string }) {
+          sessionAccessLevel = accessLevel
+        },
+      },
+      onChanged,
+    },
     alarms: {
       onAlarm,
       async create(name: string, info: chrome.alarms.AlarmCreateInfo) {
@@ -90,6 +100,9 @@ export function installChromeFake() {
     local: local.data,
     session: session.data,
     alarms,
+    get sessionAccessLevel() {
+      return sessionAccessLevel
+    },
     // Fires like the browser does: one-shot alarms are removed before listeners run.
     async fireAlarm(name: string) {
       const alarm = alarms.get(name)
