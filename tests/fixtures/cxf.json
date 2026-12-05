@@ -1,0 +1,88 @@
+{
+  "version": {
+    "major": 1,
+    "minor": 0
+  },
+  "exporterRpId": "example.org",
+  "exporterDisplayName": "Example Exporter",
+  "timestamp": 1700000000,
+  "accounts": [
+    {
+      "id": "YWNj",
+      "username": "alice",
+      "email": "alice@example.com",
+      "collections": [],
+      "items": [
+        {
+          "id": "aXRlbTE",
+          "title": "Example",
+          "subtitle": "alice@example.com",
+          "favorite": true,
+          "tags": [
+            "Work",
+            "Other"
+          ],
+          "scope": {
+            "urls": [
+              "https://www.example.com/login"
+            ]
+          },
+          "credentials": [
+            {
+              "type": "password",
+              "username": "alice",
+              "password": "hunter2"
+            },
+            {
+              "type": "totp",
+              "secret": "JBSWY3DPEHPK3PXP",
+              "period": 30,
+              "digits": 6,
+              "algorithm": "sha1",
+              "username": "alice@example.com",
+              "issuer": "Example"
+            }
+          ]
+        },
+        {
+          "id": "aXRlbTI",
+          "title": "Only password",
+          "credentials": [
+            {
+              "type": "password",
+              "password": "x"
+            }
+          ]
+        },
+        {
+          "id": "aXRlbTM",
+          "title": "Strong",
+          "credentials": [
+            {
+              "type": "totp",
+              "secret": "GEZDGNBVGY3TQOJQ",
+              "period": 60,
+              "digits": 8,
+              "algorithm": "sha256",
+              "issuer": "Strong"
+            }
+          ]
+        },
+        {
+          "id": "aXRlbTQ",
+          "title": "Odd",
+          "credentials": [
+            {
+              "type": "totp",
+              "secret": "MFRGGZDFMZTWQ2LK",
+              "period": 30,
+              "digits": 6,
+              "algorithm": "md5",
+              "issuer": "Odd"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

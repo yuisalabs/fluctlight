@@ -25,7 +25,7 @@ export function addDrafts(list: Account[], drafts: AccountDraft[], now: number) 
       note: d.note ?? '',
       sites: d.sites ?? [],
       id: crypto.randomUUID(),
-      pinned: false,
+      pinned: d.pinned ?? false,
       createdAt: now,
       updatedAt: now,
     })

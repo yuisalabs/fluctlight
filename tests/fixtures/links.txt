@@ -1,0 +1,5 @@
+otpauth://totp/Example:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example
+otpauth://hotp/Bank:bob?secret=GEZDGNBVGY3TQOJQ&counter=7&digits=8&algorithm=SHA256
+not a link
+otpauth://totp/Broken?secret=%%%
+otpauth://totp/Late:carol?secret=MFRGGZDFMZTWQ2LK&period=60

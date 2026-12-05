@@ -21,8 +21,8 @@ export type Account = {
   trashedAt?: number
 }
 
-export type AccountDraft = Omit<Account, 'id' | 'createdAt' | 'updatedAt' | 'pinned' | 'note' | 'sites'> &
-  Partial<Pick<Account, 'note' | 'sites'>>
+export type AccountDraft = Omit<Account, 'id' | 'createdAt' | 'updatedAt' | 'note' | 'pinned' | 'sites'> &
+  Partial<Pick<Account, 'note' | 'pinned' | 'sites'>>
 
 export class OtpInputError extends Error {
   override name = 'OtpInputError'

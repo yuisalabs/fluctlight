@@ -37,7 +37,7 @@ export function base32Decode(text: string): Uint8Array {
   return Uint8Array.from(out)
 }
 
-function hexDecode(text: string): Uint8Array {
+export function hexDecode(text: string): Uint8Array {
   let s = text.replace(/[\s-]/g, '')
   if (!/^[0-9a-f]+$/i.test(s)) throw new OtpInputError('Not valid hexadecimal')
   if (s.length % 2) s = s.endsWith('0') ? s.slice(0, -1) : s + '0'
