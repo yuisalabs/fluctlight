@@ -1,4 +1,8 @@
-# Fluctlight
+<p align="center">
+  <img src="public/icons/fluctlight-app-icon-full-circle.svg" width="96" height="96" alt="Fluctlight icon">
+</p>
+
+<h1 align="center">Fluctlight</h1>
 
 A 2FA authenticator browser extension for Chromium and Firefox. Build with `bun run build`, load `dist-chrome` or `dist-firefox` as an unpacked extension.
 
