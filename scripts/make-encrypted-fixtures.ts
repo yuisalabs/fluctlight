@@ -1,7 +1,7 @@
-import { pbkdf2Sync } from 'node:crypto'
+import { createCipheriv, createHash, pbkdf2Sync } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { scrypt } from 'hash-wasm'
+import { argon2id, scrypt } from 'hash-wasm'
 import { base32Decode } from '../src/otp/base32'
 
 export const PASSWORD = 'correct horse battery'
@@ -150,3 +150,60 @@ const withMaster = async (iterations: number): Promise<[string, string | boolean
 ]
 put('freeotp2-backup.xml', javaHashMap(await withMaster(FOTP_ITERATIONS)))
 put('freeotp2-expensive.xml', javaHashMap(await withMaster(5_000_001)))
+
+// 2FA Authenticator: PBKDF2-SHA-256 over the NFKC password, payload `v1.<iv>.<ciphertext>` (src/utils/crypto.ts, backup-file.ts).
+const tfaSalt = fill(16, 41)
+const tfaKey = pbkdf2Sync(PASSWORD.normalize('NFKC'), tfaSalt, 1000, 32, 'sha256')
+const tfaIv = fill(12, 42)
+const tfaPlain = read('2fa-authenticator-plain.json')
+const tfaSealed = await seal(tfaKey, tfaIv, Buffer.from(JSON.stringify(tfaPlain.accounts)))
+write('2fa-authenticator-encrypted.json', {
+  format: 'authenticator-encrypted-backup',
+  v: 1,
+  kdf: 'PBKDF2-SHA256',
+  iterations: 1000,
+  salt: b64(tfaSalt),
+  exportDate: '2026-01-01T00:00:00.000Z',
+  data: `v1.${b64(tfaIv)}.${b64(Buffer.concat([tfaSealed.data, tfaSealed.tag]))}`,
+})
+
+// Authenticator extension: CryptoJS.AES.encrypt(text, passphrase) is the OpenSSL format, base64("Salted__" + salt + AES-256-CBC),
+// key and IV from EVP_BytesToKey with MD5 (src/models/encryption.ts, import.ts, storage.ts).
+function cryptoJs(text: string, passphrase: string, seed: number) {
+  const salt = Buffer.from(fill(8, seed))
+  let block = Buffer.alloc(0)
+  let derived = Buffer.alloc(0)
+  while (derived.length < 48) {
+    block = createHash('md5').update(Buffer.concat([block, Buffer.from(passphrase), salt])).digest()
+    derived = Buffer.concat([derived, block])
+  }
+  const cipher = createCipheriv('aes-256-cbc', derived.subarray(0, 32), derived.subarray(32, 48))
+  return Buffer.concat([Buffer.from('Salted__'), salt, cipher.update(text, 'utf8'), cipher.final()]).toString('base64')
+}
+const extPlain = read('authenticator-ext-plain.json') as Record<string, Record<string, unknown>>
+const extEntries = Object.values(extPlain)
+const typeNames = ['', 'totp', 'hotp', 'battle', 'steam', 'hex', 'hhex']
+const storageItem = (e: Record<string, unknown>) => ({ ...e, type: typeNames.includes(String(e.type)) ? e.type : 'totp', encrypted: true, dataType: 'OTPStorage', keyId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc' })
+
+// v1 (per-entry secrets, passphrase = password) and v2 (`key.enc` holds a random key, passphrase = its hex).
+const extV1 = Object.fromEntries(extEntries.map((e, i) => [e.hash, { ...e, encrypted: true, secret: cryptoJs(String(e.secret), PASSWORD, 60 + i) }]))
+write('authenticator-ext-v1.json', extV1)
+const v2Passphrase = Buffer.from('fixture-master-key').toString('hex')
+const lowCostHash = (value: string) =>
+  argon2id({ password: value, salt: fill(16, 5), memorySize: 64, iterations: 1, parallelism: 1, hashLength: 32, outputType: 'encoded' })
+write('authenticator-ext-v2.json', {
+  key: { enc: cryptoJs('fixture-master-key', PASSWORD, 80), hash: await lowCostHash(v2Passphrase) },
+  ...Object.fromEntries(extEntries.map((e, i) => [e.hash, { ...e, encrypted: true, secret: cryptoJs(String(e.secret), v2Passphrase, 90 + i) }])),
+})
+
+// v3: a Key record (argon2id of the password with the app's fixed parameters, then a hash of that hash) and EncOTPStorage entries.
+const keyId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const keySalt = 'fixture-salt-0001'
+const derived = await argon2id({ password: PASSWORD, salt: Buffer.from(keySalt), memorySize: 19456, iterations: 2, parallelism: 1, hashLength: 32, outputType: 'encoded' })
+const v3Passphrase = derived.split('$')[5]!
+write('authenticator-ext-v3.json', {
+  [keyId]: { dataType: 'Key', id: keyId, salt: keySalt, hash: await lowCostHash(v3Passphrase), version: 3 },
+  ...Object.fromEntries(
+    extEntries.map((e, i) => [e.hash, { dataType: 'EncOTPStorage', keyId, index: e.index, data: cryptoJs(JSON.stringify(storageItem(e)), v3Passphrase, 100 + i) }]),
+  ),
+})

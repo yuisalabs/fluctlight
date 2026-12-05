@@ -1,0 +1,9 @@
+{
+  "format": "authenticator-encrypted-backup",
+  "v": 1,
+  "kdf": "PBKDF2-SHA256",
+  "iterations": 1000,
+  "salt": "KTA3PkVMU1phaG92fYSLkg==",
+  "exportDate": "2026-01-01T00:00:00.000Z",
+  "data": "v1.KjE4P0ZNVFtiaXB3.0C8f7DS9SaUVSCSA78ifagM/8rnQOWLbmPiIcXZG5h0n1Q5zvbkaK7MUREtrnxBcrdv9BguNSZJpPdVJIH6Oklps3eTsGLjkDFAZkoKquukI7Z+7v+uxQiPmenzx02Jsx/EE8sKlnwyxnGYZyLu+VmKpxNRVwbBBjIX3MlM2nocYnn9r20r0ADqW1510Nh7mPr5tynbwa3NvVEYoRcHR4gA9NOFOxIrywI8+k5l275emoKzya0Wts5UD0XY6rB1Addq3GXTpzc2ryz1w6KuO5qXhJlcCehiLEd0vVwt6M9FkAg3BGjfHH/7onlKoapKpUWkIAp/aWyWEGiRzrHj3rdLTb17Lpzy4xDJliWlyfWzpfVTXYWVWZYkfI2HabBvHLB1qJ7t+lhENXb4t0hToMbq7mXjHgqIqq1jHF0uAw7lbZ1jvd7KypBDpJOzzzSEG2hLwA3QP9OzgUF7jlTVgwkel42eS0izTazeBExX2YHF5+10rNGMTFkfq6mEX6i2Kjc5oQCxNxvOSlvdbuDXNE34nvA1NeWzDVhM28SCquWHzFwAv0goiOG0a+FkB/emz+4pRfRKGdwt31zal4z/n3ZcUJRJJtMKs5DW4eJ3ST2pmjv/sjgutZJLNlfyP+6C+z4FXi6DN147BNhADuocbPFmJkG3aS1JpGq9rjq/9vQRUEEWljY+h6pl4WVFsN9pRhkyMbOb3e6OadkEbBrnj8cS4dj8qhS7ZEMugdGjv/RDc0SzJe6n2sFlZLjN1e7wcPpuQEsBleEglOX/3CdkzgToMOqJ1QATBkeAymSzLavcmgV+926n4h/NKIwHGD/mZM4GLFo5XLT8jHSxSe4c="
+}

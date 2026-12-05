@@ -10,6 +10,7 @@ import './freeotp'
 import './appstores'
 import './encrypted'
 import './freeotp2'
+import './ext-encrypted'
 import './browser-ext'
 
 export type { ImportFailure } from './registry'

@@ -5,9 +5,13 @@ import { PASSWORD, asBytes, asker, fixture, reasons, run, runWith } from './help
 const cases = [
   { app: 'Aegis', file: 'aegis-encrypted.json', plain: 'aegis-plain.json' },
   { app: '2FAS', file: '2fas-encrypted.2fas', plain: '2fas-plain.2fas' },
+  { app: '2FA Authenticator', file: '2fa-authenticator-encrypted.json', plain: '2fa-authenticator-plain.json' },
+  { app: 'Authenticator', file: 'authenticator-ext-v1.json', plain: 'authenticator-ext-plain.json' },
+  { app: 'Authenticator', file: 'authenticator-ext-v2.json', plain: 'authenticator-ext-plain.json' },
+  { app: 'Authenticator', file: 'authenticator-ext-v3.json', plain: 'authenticator-ext-plain.json' },
 ]
 
-describe.each(cases)('$app encrypted', ({ app, file, plain }) => {
+describe.each(cases)('$app encrypted ($file)', ({ app, file, plain }) => {
   it('opens with the right password and reads the same entries as the plain export', async () => {
     const want = await run(plain)
     const { ask, prompts } = asker(PASSWORD)
@@ -81,5 +85,60 @@ describe('2FAS damaged', () => {
     const got = await importFile('b.2fas', asBytes({ ...file, servicesEncrypted: 'only-one-part' }), ask)
     expect(reasons(got)).toEqual([['b.2fas', 'corrupt']])
     expect(prompts).toEqual([])
+  })
+})
+
+const load = (name: string) => JSON.parse(new TextDecoder().decode(fixture(name)))
+
+describe('2FA Authenticator caps', () => {
+  const file = () => load('2fa-authenticator-encrypted.json')
+  const refused = async (patch: Record<string, unknown>, reason: string) => {
+    const { ask, prompts } = asker(PASSWORD)
+    const started = performance.now()
+    const got = await importFile('t.json', asBytes({ ...file(), ...patch }), ask)
+    expect(performance.now() - started).toBeLessThan(500)
+    expect(got.failures).toEqual([{ source: 't.json', reason, app: '2FA Authenticator' }])
+    expect(prompts).toEqual([])
+  }
+
+  it('refuses more than 10,000,000 iterations before deriving', () => refused({ iterations: 10_000_001 }, 'too-expensive'))
+  it('treats a non-integer or missing iteration count as damaged', async () => {
+    await refused({ iterations: 1.5 }, 'corrupt')
+    await refused({ iterations: 0 }, 'corrupt')
+  })
+
+  it('normalises the password (NFKC) as the app does', async () => {
+    const got = await runWith('2fa-authenticator-encrypted.json', asker(PASSWORD.replace('c', String.fromCodePoint(0xff43))).ask)
+    expect(got.drafts.length).toBeGreaterThan(0)
+  })
+})
+
+describe('Authenticator extension keys', () => {
+  const refused = async (name: string, mutate: (v: any) => void, reason: string) => {
+    const v = load(name)
+    mutate(v)
+    const { ask, prompts } = asker(PASSWORD)
+    const started = performance.now()
+    const got = await importFile('t.json', asBytes(v), ask)
+    expect(performance.now() - started).toBeLessThan(500)
+    expect(got.failures).toEqual([{ source: 't.json', reason, app: 'Authenticator' }])
+    expect(prompts).toEqual([])
+  }
+  const KEY = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+
+  it('refuses argon2 memory above 1 GiB in the key record', () =>
+    refused('authenticator-ext-v3.json', (v) => (v[KEY].hash = v[KEY].hash.replace('m=64', 'm=1048577')), 'too-expensive'))
+  it('refuses argon2 passes above 64 in the old key', () =>
+    refused('authenticator-ext-v2.json', (v) => (v.key.hash = v.key.hash.replace('t=1', 't=65')), 'too-expensive'))
+  it('treats a missing key record as damaged', () => refused('authenticator-ext-v3.json', (v) => delete v[KEY], 'corrupt'))
+  it('treats an unparseable key hash as damaged', () => refused('authenticator-ext-v3.json', (v) => (v[KEY].hash = 'x'), 'corrupt'))
+
+  it('rejects only the entries whose key is missing', async () => {
+    const v = load('authenticator-ext-v3.json')
+    v['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'].keyId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'
+    const got = await importFile('m.json', asBytes(v), asker(PASSWORD).ask)
+    const want = await run('authenticator-ext-plain.json')
+    expect(got.drafts).toHaveLength(want.drafts.length - 1)
+    expect(got.failures.map((f) => f.reason).sort()).toEqual([...want.failures.map((f) => f.reason), 'corrupt'].sort())
   })
 })
