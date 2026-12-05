@@ -1,5 +1,5 @@
 import { createSignal, onCleanup, onMount } from 'solid-js'
-import { decodeQr } from '../../qr/decode'
+import { decodeQrYielding } from '../../qr/decode'
 import { qrBatch, type Batch } from '../add-logic'
 import { t } from '../i18n'
 import { whole } from '../image'
@@ -14,7 +14,7 @@ async function texts(file: Blob): Promise<string[] | null> {
     return null
   }
   try {
-    return decodeQr(whole(bmp))
+    return await decodeQrYielding(whole(bmp))
   } catch {
     return null
   } finally {

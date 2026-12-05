@@ -3,7 +3,7 @@ import { takeCapture } from '../../background/capture'
 import { send } from '../../background/client'
 import { draftToWire } from '../../background/protocol'
 import type { AccountDraft } from '../../otp/account'
-import { decodeQr } from '../../qr/decode'
+import { decodeQrYielding } from '../../qr/decode'
 import { qrBatch, qrStatus, type Batch } from '../add-logic'
 import { t, type Key } from '../i18n'
 import { pixels, whole } from '../image'
@@ -35,6 +35,7 @@ export function CapturePage(props: { id: string }) {
   let token: string | null = null
   let tabId: number | undefined
   let img!: HTMLImageElement
+  let decoding = false
 
   // The screenshot leaves memory once a code is found.
   const drop = () => {
@@ -60,13 +61,16 @@ export function CapturePage(props: { id: string }) {
     token = capture.token
     tabId = capture.tabId
     setSrc(capture.image)
+    decoding = true
     try {
       bitmap = await createImageBitmap(await (await fetch(capture.image)).blob())
-      // Decoding blocks; give the page a moment to show the screenshot and the status first.
+      // Let the screenshot and status paint before the first decoding pass.
       await tick()
-      found(qrBatch([{ source: t('capture.source'), texts: decodeQr(whole(bitmap)) }]), false)
+      found(qrBatch([{ source: t('capture.source'), texts: await decodeQrYielding(whole(bitmap)) }]), false)
     } catch {
       setStatus('capture.select')
+    } finally {
+      decoding = false
     }
   })
 
@@ -76,7 +80,7 @@ export function CapturePage(props: { id: string }) {
     return { x: Math.min(Math.max(e.clientX - box.left, 0), box.width), y: Math.min(Math.max(e.clientY - box.top, 0), box.height) }
   }
   const down = (e: PointerEvent) => {
-    if (!bitmap) return
+    if (!bitmap || decoding) return
     e.preventDefault()
     ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
     start = point(e)
@@ -94,10 +98,14 @@ export function CapturePage(props: { id: string }) {
     const k = bitmap.width / img.getBoundingClientRect().width
     const from = { x: r.x * k, y: r.y * k, w: r.w * k, h: r.h * k }
     setStatus('capture.scanning')
-    await tick()
-    if (!bitmap) return
-    found(qrBatch([{ source: t('capture.source'), texts: decodeQr(pixels(bitmap, from, from.w * REGION_SCALE, from.h * REGION_SCALE)) }]), true)
-    setRect(null)
+    decoding = true
+    try {
+      const region = pixels(bitmap, from, from.w * REGION_SCALE, from.h * REGION_SCALE)
+      found(qrBatch([{ source: t('capture.source'), texts: await decodeQrYielding(region) }]), true)
+    } finally {
+      decoding = false
+      setRect(null)
+    }
   }
 
   // The one-time key is single use; a retry after it is spent needs the vault unlocked.

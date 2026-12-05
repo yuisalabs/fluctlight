@@ -49,7 +49,8 @@ function whiteOut(img: Img, loc: { [k: string]: { x: number; y: number } }) {
   for (let y = y0; y < y1; y++) img.data.fill(255, (y * img.width + x0) * 4, (y * img.width + x1) * 4)
 }
 
-function scan(img: Img, found: Set<string>, max: number, thorough: boolean) {
+// Yields between passes so a caller can hand control back to the UI.
+function* scan(img: Img, found: Set<string>, max: number, thorough: boolean): Generator<void> {
   const read = (i: Img) => {
     const hit = jsQR(i.data, i.width, i.height)
     if (hit && hit.data) found.add(hit.data)
@@ -63,6 +64,7 @@ function scan(img: Img, found: Set<string>, max: number, thorough: boolean) {
     whiteOut(work, hit.location)
   }
   if (!thorough) return
+  yield
   // Square tiles (short side, then half of it) at half-tile stride: a code cut by one boundary sits whole in another.
   for (const f of [1, 0.5]) {
     const t = Math.floor(Math.min(img.width, img.height) * f)
@@ -72,23 +74,36 @@ function scan(img: Img, found: Set<string>, max: number, thorough: boolean) {
       for (let x = 0; x + t <= img.width && found.size < max; x += st) {
         if (f === 1 && x === 0 && y === 0 && t === img.width && t === img.height) continue
         read(crop(img, x, y, t, t))
+        yield
       }
     }
   }
 }
 
-// fast (camera): one pass over the capped image; thorough (files, screenshots): tiles and smaller retries.
-export function decodeQr(image: ImageData, max = 10, { thorough = true } = {}): string[] {
+function* passes(image: ImageData, max: number, thorough: boolean, found: Set<string>): Generator<void> {
   const long = Math.max(image.width, image.height)
   const base = long > LONG_SIDE ? LONG_SIDE / long : 1
-  const found = new Set<string>()
   for (const s of SCALES) {
     const k = base * s
     const w = Math.max(1, Math.round(image.width * k))
     const h = Math.max(1, Math.round(image.height * k))
     if (Math.min(w, h) < 21) break
-    scan(resample(image, w, h), found, max, thorough)
+    yield* scan(resample(image, w, h), found, max, thorough)
     if (found.size || !thorough) break
+    yield
   }
+}
+
+// fast (camera): one pass over the capped image; thorough (files, screenshots): tiles and smaller retries.
+export function decodeQr(image: ImageData, max = 10, { thorough = true } = {}): string[] {
+  const found = new Set<string>()
+  for (const _ of passes(image, max, thorough, found));
+  return [...found].slice(0, max)
+}
+
+// Same result as decodeQr, but awaits pause() between passes so a page stays responsive during a thorough scan.
+export async function decodeQrYielding(image: ImageData, max = 10, pause = () => new Promise<void>((r) => setTimeout(r, 0))): Promise<string[]> {
+  const found = new Set<string>()
+  for (const _ of passes(image, max, true, found)) await pause()
   return [...found].slice(0, max)
 }

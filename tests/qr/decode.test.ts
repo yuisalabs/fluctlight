@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 import { classifyQr } from '../../src/qr/classify'
-import { decodeQr } from '../../src/qr/decode'
+import { decodeQr, decodeQrYielding } from '../../src/qr/decode'
 
 const A = 'otpauth://totp/Example:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example'
 const B = 'otpauth://totp/Bank:bob?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Bank&digits=8'
@@ -47,6 +47,20 @@ describe('decodeQr', () => {
 
   it('stops at max', () => {
     expect(decodeQr(load('qr-two.png'), 1)).toHaveLength(1)
+  })
+
+  it('the yielding variant awaits between passes and finds the same codes', async () => {
+    let awaited = 0
+    const pause = async () => void awaited++
+    const result = decodeQrYielding(load('qr-small-in-large.png'), 10, pause)
+    // Stops at the first pause instead of running every pass synchronously.
+    expect(awaited).toBe(1)
+    expect(await result).toEqual(decodeQr(load('qr-small-in-large.png')))
+    expect(awaited).toBeGreaterThan(1)
+    const blank = { data: new Uint8ClampedArray(800 * 600 * 4).fill(255), width: 800, height: 600, colorSpace: 'srgb' } as ImageData
+    awaited = 0
+    expect(await decodeQrYielding(blank, 10, pause)).toEqual([])
+    expect(awaited).toBeGreaterThan(5)
   })
 })
 

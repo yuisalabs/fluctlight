@@ -47,9 +47,9 @@ export function CameraScan(props: { next: (b: Batch) => void }) {
       stream = s
       video.srcObject = s
       await video.play().catch(() => {})
+      // A stop() while play() was pending has already released this stream; starting a loop now would leak it.
+      if (mine !== run) return
       setState('running')
-      // Camera names are only listed once access is granted.
-      setCameras((await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput'))
       stopLoop = scanLoop(
         (side) => (video.readyState >= 2 && video.videoWidth ? scaled(video, video.videoWidth, video.videoHeight, side) : null),
         {
@@ -60,6 +60,9 @@ export function CameraScan(props: { next: (b: Batch) => void }) {
           microsoft: () => setMicrosoft(true),
         },
       )
+      // Camera names are only listed once access is granted.
+      const devices = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput')
+      if (mine === run) setCameras(devices)
     } catch (e) {
       if (mine === run) setState(failure(e))
     }

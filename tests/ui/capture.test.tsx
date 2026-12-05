@@ -12,7 +12,7 @@ vi.mock('../../src/background/client', async (orig) => ({
   send: (r: unknown) => send(r),
 }))
 vi.mock('../../src/background/capture', () => ({ takeCapture: (id: string) => takeCapture(id) }))
-vi.mock('../../src/qr/decode', () => ({ decodeQr: (...a: unknown[]) => decodeQr(...a) }))
+vi.mock('../../src/qr/decode', () => ({ decodeQrYielding: async (...a: unknown[]) => decodeQr(...a) }))
 vi.mock('../../src/ui/image', () => ({ whole: () => ({ width: 1000, height: 500 }), pixels: (...a: unknown[]) => pixels(...a) }))
 
 const { RequestError } = await import('../../src/background/client')
