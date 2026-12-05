@@ -1,0 +1,97 @@
+{
+  "encrypted": false,
+  "folders": [
+    {
+      "id": "f1",
+      "name": "Finance"
+    }
+  ],
+  "items": [
+    {
+      "id": "i1",
+      "folderId": "f1",
+      "type": 1,
+      "name": "Example",
+      "notes": "remember",
+      "favorite": true,
+      "login": {
+        "username": "alice@example.com",
+        "password": "pw",
+        "totp": "otpauth://totp/alice%40example.com?secret=JBSWY3DPEHPK3PXP&period=30",
+        "uris": [
+          {
+            "match": null,
+            "uri": "https://www.Example.com/login"
+          },
+          {
+            "match": null,
+            "uri": "androidapp://com.example"
+          }
+        ]
+      }
+    },
+    {
+      "id": "i2",
+      "folderId": null,
+      "type": 1,
+      "name": "Gaming",
+      "notes": null,
+      "favorite": false,
+      "login": {
+        "username": "gabe",
+        "totp": "steam://MFRGGZDFMZTWQ2LK",
+        "uris": []
+      }
+    },
+    {
+      "id": "i3",
+      "folderId": null,
+      "type": 1,
+      "name": "Bare",
+      "notes": null,
+      "favorite": false,
+      "login": {
+        "username": "bob",
+        "totp": "GEZDGNBVGY3TQOJQ",
+        "uris": []
+      }
+    },
+    {
+      "id": "i4",
+      "folderId": null,
+      "type": 1,
+      "name": "No totp",
+      "notes": null,
+      "favorite": false,
+      "login": {
+        "username": "zed",
+        "password": "x",
+        "totp": null,
+        "uris": []
+      }
+    },
+    {
+      "id": "i5",
+      "folderId": null,
+      "type": 2,
+      "name": "A note",
+      "notes": "text",
+      "favorite": false,
+      "secureNote": {
+        "type": 0
+      }
+    },
+    {
+      "id": "i6",
+      "folderId": null,
+      "type": 1,
+      "name": "Broken",
+      "notes": null,
+      "favorite": false,
+      "login": {
+        "username": "q",
+        "totp": "otpauth://totp/Broken?secret=%%%"
+      }
+    }
+  ]
+}

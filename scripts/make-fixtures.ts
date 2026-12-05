@@ -105,3 +105,66 @@ json('cxf.json', {
     },
   ],
 })
+
+const aegisEntry = (type: string, name: string, issuer: string, info: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+  type, uuid: crypto.randomUUID(), name, issuer, note: '', icon: null, favorite: false, info, groups: [], ...extra,
+})
+json('aegis-plain.json', {
+  version: 1,
+  header: { slots: null, params: null },
+  db: {
+    version: 3,
+    entries: [
+      aegisEntry('totp', 'alice@example.com', 'Example', { secret: B32, algo: 'SHA1', digits: 6, period: 30 }, { note: 'work login', favorite: true, groups: ['11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222'] }),
+      aegisEntry('hotp', 'bob', 'Bank', { secret: B32_2, algo: 'SHA256', digits: 8, counter: 12 }),
+      aegisEntry('steam', 'gabe', 'Steam', { secret: B32_3, algo: 'SHA1', digits: 5, period: 30 }),
+      aegisEntry('yandex', 'ivan', 'Yandex', { secret: B32, algo: 'SHA256', digits: 8, period: 30, pin: '1234' }),
+      aegisEntry('totp', 'long', 'Digits', { secret: B32, algo: 'SHA1', digits: 12, period: 30 }),
+      aegisEntry('totp', 'carol', 'Last', { secret: B32_2, algo: 'SHA512', digits: 7, period: 45 }),
+    ],
+    groups: [
+      { uuid: '11111111-1111-4111-8111-111111111111', name: 'Work' },
+      { uuid: '22222222-2222-4222-8222-222222222222', name: 'Second' },
+    ],
+  },
+})
+
+const twofasService = (name: string, position: number, otp: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+  name, secret: B32, updatedAt: 1700000000000, serviceTypeID: null, otp, order: { position }, badge: null, icon: null, groupId: null, ...extra,
+})
+json('2fas-plain.2fas', {
+  services: [
+    twofasService('Third', 2, { account: 'carol', issuer: 'Third', digits: 6, period: 30, algorithm: 'SHA1', tokenType: 'TOTP' }, { secret: B32_3 }),
+    twofasService('First', 0, { account: 'alice@example.com', issuer: 'First', digits: 6, period: 30, algorithm: 'SHA1', tokenType: 'TOTP' }, { groupId: 'g1' }),
+    twofasService('Second', 1, { account: 'bob', digits: 8, period: 60, algorithm: 'SHA256', tokenType: 'HOTP', counter: 3 }, { secret: B32_2 }),
+    twofasService('Steam', 3, { account: 'gabe', digits: 5, period: 30, algorithm: 'SHA1', tokenType: 'STEAM' }),
+    twofasService('Odd', 4, { account: 'x', digits: 6, period: 30, algorithm: 'SHA224', tokenType: 'TOTP' }),
+  ],
+  groups: [{ id: 'g1', name: 'Personal', isExpanded: true, updatedAt: 1700000000000 }],
+  updatedAt: 1700000000000,
+  schemaVersion: 4,
+  appVersionCode: 1,
+  appVersionName: '1.0',
+  appOrigin: 'android',
+  reference: null,
+  servicesEncrypted: null,
+})
+
+json('bitwarden-plain.json', {
+  encrypted: false,
+  folders: [{ id: 'f1', name: 'Finance' }],
+  items: [
+    { id: 'i1', folderId: 'f1', type: 1, name: 'Example', notes: 'remember', favorite: true,
+      login: { username: 'alice@example.com', password: 'pw', totp: `otpauth://totp/alice%40example.com?secret=${B32}&period=30`, uris: [{ match: null, uri: 'https://www.Example.com/login' }, { match: null, uri: 'androidapp://com.example' }] } },
+    { id: 'i2', folderId: null, type: 1, name: 'Gaming', notes: null, favorite: false, login: { username: 'gabe', totp: `steam://${B32_3}`, uris: [] } },
+    { id: 'i3', folderId: null, type: 1, name: 'Bare', notes: null, favorite: false, login: { username: 'bob', totp: B32_2, uris: [] } },
+    { id: 'i4', folderId: null, type: 1, name: 'No totp', notes: null, favorite: false, login: { username: 'zed', password: 'x', totp: null, uris: [] } },
+    { id: 'i5', folderId: null, type: 2, name: 'A note', notes: 'text', favorite: false, secureNote: { type: 0 } },
+    { id: 'i6', folderId: null, type: 1, name: 'Broken', notes: null, favorite: false, login: { username: 'q', totp: 'otpauth://totp/Broken?secret=%%%' } },
+  ],
+})
+json('bitwarden-encrypted.json', {
+  encrypted: true,
+  encKeyValidation_DO_NOT_EDIT: '2.AAAAAAAAAAAAAAAAAAAAAA==|AAAA|AAAA',
+  data: '2.AAAAAAAAAAAAAAAAAAAAAA==|AAAA|AAAA',
+})

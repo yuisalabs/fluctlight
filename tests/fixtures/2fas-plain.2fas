@@ -1,0 +1,117 @@
+{
+  "services": [
+    {
+      "name": "Third",
+      "secret": "MFRGGZDFMZTWQ2LK",
+      "updatedAt": 1700000000000,
+      "serviceTypeID": null,
+      "otp": {
+        "account": "carol",
+        "issuer": "Third",
+        "digits": 6,
+        "period": 30,
+        "algorithm": "SHA1",
+        "tokenType": "TOTP"
+      },
+      "order": {
+        "position": 2
+      },
+      "badge": null,
+      "icon": null,
+      "groupId": null
+    },
+    {
+      "name": "First",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "updatedAt": 1700000000000,
+      "serviceTypeID": null,
+      "otp": {
+        "account": "alice@example.com",
+        "issuer": "First",
+        "digits": 6,
+        "period": 30,
+        "algorithm": "SHA1",
+        "tokenType": "TOTP"
+      },
+      "order": {
+        "position": 0
+      },
+      "badge": null,
+      "icon": null,
+      "groupId": "g1"
+    },
+    {
+      "name": "Second",
+      "secret": "GEZDGNBVGY3TQOJQ",
+      "updatedAt": 1700000000000,
+      "serviceTypeID": null,
+      "otp": {
+        "account": "bob",
+        "digits": 8,
+        "period": 60,
+        "algorithm": "SHA256",
+        "tokenType": "HOTP",
+        "counter": 3
+      },
+      "order": {
+        "position": 1
+      },
+      "badge": null,
+      "icon": null,
+      "groupId": null
+    },
+    {
+      "name": "Steam",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "updatedAt": 1700000000000,
+      "serviceTypeID": null,
+      "otp": {
+        "account": "gabe",
+        "digits": 5,
+        "period": 30,
+        "algorithm": "SHA1",
+        "tokenType": "STEAM"
+      },
+      "order": {
+        "position": 3
+      },
+      "badge": null,
+      "icon": null,
+      "groupId": null
+    },
+    {
+      "name": "Odd",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "updatedAt": 1700000000000,
+      "serviceTypeID": null,
+      "otp": {
+        "account": "x",
+        "digits": 6,
+        "period": 30,
+        "algorithm": "SHA224",
+        "tokenType": "TOTP"
+      },
+      "order": {
+        "position": 4
+      },
+      "badge": null,
+      "icon": null,
+      "groupId": null
+    }
+  ],
+  "groups": [
+    {
+      "id": "g1",
+      "name": "Personal",
+      "isExpanded": true,
+      "updatedAt": 1700000000000
+    }
+  ],
+  "updatedAt": 1700000000000,
+  "schemaVersion": 4,
+  "appVersionCode": 1,
+  "appVersionName": "1.0",
+  "appOrigin": "android",
+  "reference": null,
+  "servicesEncrypted": null
+}
