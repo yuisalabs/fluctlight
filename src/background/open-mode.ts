@@ -65,6 +65,29 @@ export async function openConfirmWindow(parkId: string): Promise<void> {
   await chrome.windows.create({ url: chrome.runtime.getURL(`${UI_PAGE}?view=confirm#confirm-chip/${parkId}`), type: 'popup', focused: true, width: 400, height: 320 })
 }
 
+export const TASKS = ['image', 'camera', 'import'] as const
+export type Task = (typeof TASKS)[number]
+type TaskWindow = { windowId: number; tabId: number; task: Task }
+
+// Spec 14.5: one task window; reopening focuses it, and only a different task navigates it, so typed input survives.
+export async function openTaskWindow(task: Task): Promise<void> {
+  const url = chrome.runtime.getURL(`${UI_PAGE}?view=task&task=${task}`)
+  const saved = (await chrome.storage.session.get('taskWindow')).taskWindow as TaskWindow | undefined
+  if (saved) {
+    try {
+      if (saved.task !== task) await chrome.tabs.update(saved.tabId, { url })
+      await chrome.windows.update(saved.windowId, { focused: true })
+      await chrome.storage.session.set({ taskWindow: { ...saved, task } })
+      return
+    } catch {
+      // Closed meanwhile; open a new one.
+    }
+  }
+  const win = await chrome.windows.create({ url, type: 'popup', focused: true, width: 440, height: 660 })
+  const tabId = win?.tabs?.[0]?.id
+  if (win?.id !== undefined && tabId !== undefined) await chrome.storage.session.set({ taskWindow: { windowId: win.id, tabId, task } })
+}
+
 // Rapid double clicks share one in-flight open, so they still produce one window.
 export function openWindow(): Promise<void> {
   opening ??= createWindow().finally(() => (opening = null))

@@ -22,7 +22,7 @@ import { cancelChipFill, confirmChipFill, getChipConfirm, rememberChipSite } fro
 import { scheduleClear } from './clipboard'
 import { clockOffset } from './clock'
 import { AccountMissingError, fill } from './fill'
-import { activeTab } from './open-mode'
+import { TASKS, activeTab, openTaskWindow, type Task } from './open-mode'
 import { dropPendingFill, parkFill, runPendingFill } from './pending'
 import { markUsed, readHistory, recordUse, trustSite } from './history'
 import { toWire, type AddResult, type Replies, type Request, type Response } from './protocol'
@@ -186,6 +186,7 @@ const handlers: { [K in Request['t']]: (m: Msg) => Promise<Replies[K]> } = {
   'cancel-chip-fill': (m) => cancelChipFill(text(m.parkId)),
   'remember-chip-site': (m) => rememberChipSite(need<number>(Number.isInteger(m.tabId), m.tabId), text(m.accountId)),
   capture: (m) => done(captureTab(text(m.token))),
+  'open-task': (m) => done(openTaskWindow(need<Task>(TASKS.includes(m.task as Task), m.task))),
   'current-tab': async () => {
     const tab = await activeTab()
     return tab?.id === undefined ? null : { tabId: tab.id, windowId: tab.windowId, url: tab.url ?? null }

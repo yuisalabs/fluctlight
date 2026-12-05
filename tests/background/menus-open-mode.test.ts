@@ -112,3 +112,25 @@ it('Firefox tracks the last focused normal window and refuses to guess among sev
   await settle()
   expect(await lastNormalWindow()).toBe(2)
 })
+
+it('the task window is single: same task is left alone, another task switches it, a closed one reopens', async () => {
+  const { handleRequest } = await import('../../src/background/messages')
+  const { PAGE_SENDER } = await import('../support/chrome-fake')
+  const url = (task: string) => chrome.runtime.getURL(`${UI_PAGE}?view=task&task=${task}`)
+  expect(await handleRequest({ t: 'open-task', task: 'import' }, PAGE_SENDER)).toEqual({ ok: true, value: null })
+  expect(fake.created.windows).toEqual([expect.objectContaining({ type: 'popup', width: 440, height: 660, url: url('import') })])
+  const { windowId, tabId } = fake.session.get('taskWindow') as { windowId: number; tabId: number }
+  fake.windows.get(windowId)!.focused = false
+  fake.tabs.get(tabId)!.url = url('import') + '&typed'
+  await handleRequest({ t: 'open-task', task: 'import' }, PAGE_SENDER)
+  expect(fake.windows.get(windowId)!.focused).toBe(true)
+  expect(fake.tabs.get(tabId)!.url).toBe(url('import') + '&typed')
+  await handleRequest({ t: 'open-task', task: 'camera' }, PAGE_SENDER)
+  expect(fake.tabs.get(tabId)!.url).toBe(url('camera'))
+  expect(fake.created.windows).toHaveLength(1)
+  fake.windows.delete(windowId)
+  fake.tabs.delete(tabId)
+  await handleRequest({ t: 'open-task', task: 'image' }, PAGE_SENDER)
+  expect(fake.created.windows).toHaveLength(2)
+  expect(await handleRequest({ t: 'open-task', task: 'https://evil.test/' }, PAGE_SENDER)).toEqual({ ok: false, error: 'bad-request' })
+})

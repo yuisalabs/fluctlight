@@ -246,7 +246,9 @@ export function installChromeFake() {
         created.windows.push(d)
         const w = { id: nextId++, type: d.type ?? 'normal', state: 'normal', focused: true } as unknown as chrome.windows.Window
         windows.set(w.id!, w)
-        return w
+        const tab = { id: nextId++, windowId: w.id!, url: typeof d.url === 'string' ? d.url : undefined, active: true } as chrome.tabs.Tab
+        tabs.set(tab.id!, tab)
+        return { ...w, tabs: [clone(tab)] }
       },
       async update(id: number, p: chrome.windows.UpdateInfo) {
         const w = windows.get(id)

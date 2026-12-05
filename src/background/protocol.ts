@@ -6,6 +6,7 @@ import type { LockTiming } from '../vault/autolock'
 import type { ChipConfirm, FillOutcome } from './chip'
 import type { FillResult } from './fill'
 import type { History } from './history'
+import type { Task } from './open-mode'
 
 // Chrome serializes messages as JSON, so secrets travel as base64.
 export type WireAccount = Omit<Account, 'secret'> & { secret: string }
@@ -49,6 +50,7 @@ export type Replies = {
   'cancel-chip-fill': null
   'remember-chip-site': boolean
   capture: null
+  'open-task': null
   'current-tab': { tabId: number; windowId: number; url: string | null } | null
 }
 
@@ -72,6 +74,7 @@ export type Request =
   // The view hashes what it copied; the code itself never reaches the background.
   | { t: 'schedule-clear'; hash: string }
   | { t: 'capture'; token: string }
+  | { t: 'open-task'; task: Task }
   // The extension window that confirms a chip pick: ids and names only, single use.
   | { t: 'get-chip-confirm' | 'confirm-chip-fill' | 'cancel-chip-fill'; parkId: string }
   | { t: 'remember-chip-site'; tabId: number; accountId: string }
