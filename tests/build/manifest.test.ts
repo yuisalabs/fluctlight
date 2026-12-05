@@ -10,7 +10,7 @@ describe('manifestFor', () => {
     const m = manifestFor(base, 'chrome') as any
     expect(m.background.service_worker).toBeTruthy()
     expect(m.background.type).toBe('module')
-    expect(m.side_panel.default_path).toBeTruthy()
+    expect(m.side_panel.default_path).toBe('src/pages/popup.html?view=sidepanel')
     expect(m.permissions).toContain('offscreen')
     expect(m.permissions).toContain('sidePanel')
     expect(m.minimum_chrome_version).toBe('127')
@@ -19,7 +19,7 @@ describe('manifestFor', () => {
   it('firefox target has background.scripts, sidebar_action, gecko id xthenticator@xthenticator.dev and no offscreen/sidePanel permission', () => {
     const m = manifestFor(base, 'firefox') as any
     expect(m.background.scripts).toBeTruthy()
-    expect(m.sidebar_action.default_panel).toBeTruthy()
+    expect(m.sidebar_action.default_panel).toBe('src/pages/popup.html?view=sidepanel')
     expect(m.browser_specific_settings.gecko.id).toBe('xthenticator@xthenticator.dev')
     expect(m.browser_specific_settings.gecko.strict_min_version).toBe('153.0')
     expect(m.permissions).not.toContain('offscreen')

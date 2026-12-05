@@ -17,8 +17,10 @@ export function newRecoveryCode(): string {
   return out.match(/.{4}/g)!.join('-')
 }
 
+export const cleanRecoveryInput = (input: string): string => input.replace(/[\s-]/g, '').toUpperCase().replace(/[IL]/g, '1').replace(/O/g, '0')
+
 export function normalizeRecoveryCode(input: string): string | null {
-  const s = input.replace(/[\s-]/g, '').toUpperCase().replace(/[IL]/g, '1').replace(/O/g, '0')
+  const s = cleanRecoveryInput(input)
   return /^[0-9A-HJKMNP-TV-Z]{32}$/.test(s) ? s : null
 }
 
