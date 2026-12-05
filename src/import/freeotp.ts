@@ -5,7 +5,7 @@ import { FileFailure, registerReader, type Entry } from './registry'
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 const pick = (...v: (string | undefined)[]) => v.find((s) => s) ?? ''
 
-function tokenDraft(t: unknown) {
+export function tokenDraft(t: unknown) {
   if (!isObject(t)) throw new Bad('bad-field')
   const type = str(t.type)?.toUpperCase() ?? 'TOTP'
   if (type !== 'TOTP' && type !== 'HOTP') throw new Bad('unsupported')

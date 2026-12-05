@@ -2,9 +2,11 @@ import { pbkdf2Sync } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { scrypt } from 'hash-wasm'
+import { base32Decode } from '../src/otp/base32'
 
 export const PASSWORD = 'correct horse battery'
 const dir = join(import.meta.dirname, '..', 'tests', 'fixtures')
+const put = (name: string, data: Uint8Array) => writeFileSync(join(dir, name), data)
 const write = (name: string, value: unknown) => writeFileSync(join(dir, name), JSON.stringify(value, null, 2))
 const read = (name: string) => JSON.parse(readFileSync(join(dir, name), 'utf8'))
 
@@ -64,3 +66,87 @@ write('2fas-encrypted.2fas', {
   servicesEncrypted: await twofasSeal(JSON.stringify(twofas.services), 11),
   reference: await twofasSeal('xthenticator fixture reference', 12),
 })
+
+// FreeOTP 2: ObjectOutputStream of the tokenBackup preferences (a HashMap), keys wrapped with a PBKDF2-derived
+// master key as in MasterKey.java / EncryptedKey.java / TokenPersistence.java.
+const signed = (b: Uint8Array) => [...b].map((x) => (x > 127 ? x - 256 : x))
+const javaString = (s: string) => {
+  const b = Buffer.from(s)
+  return Buffer.concat([Buffer.from([0x74, b.length >> 8, b.length & 255]), b])
+}
+const int32 = (n: number) => Buffer.from([n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255])
+const classHeader = (name: string, uid: string, flags: number, fields: Buffer) =>
+  Buffer.concat([Buffer.from([0x72, 0, name.length]), Buffer.from(name), Buffer.from(uid, 'hex'), Buffer.from([flags]), fields])
+const booleanDesc = classHeader('java.lang.Boolean', 'cd207280d59cfaee', 0x02, Buffer.concat([Buffer.from([0, 1, 0x5a, 0, 5]), Buffer.from('value'), Buffer.from([0x78, 0x70])]))
+const javaBoolean = (v: boolean, handleOfDesc?: number) =>
+  Buffer.concat([Buffer.from([0x73]), handleOfDesc === undefined ? booleanDesc : Buffer.concat([Buffer.from([0x71]), int32(0x7e0000 + handleOfDesc)]), Buffer.from([v ? 1 : 0])])
+
+function javaHashMap(entries: [string, string | boolean][]) {
+  const mapDesc = classHeader(
+    'java.util.HashMap',
+    '0507dac1c31660d1',
+    0x03,
+    Buffer.concat([Buffer.from([0, 2, 0x46, 0, 10]), Buffer.from('loadFactor'), Buffer.from([0x49, 0, 9]), Buffer.from('threshold'), Buffer.from([0x78, 0x70])]),
+  )
+  // Handles: map class (0), map (1), then every string and the Boolean class and objects in write order.
+  let handle = 2
+  let booleanDescHandle: number | undefined
+  const body = entries.flatMap(([k, v]) => {
+    handle++
+    if (typeof v === 'string') return (handle++, [javaString(k), javaString(v)])
+    const first = booleanDescHandle === undefined
+    if (first) booleanDescHandle = handle++
+    handle++
+    return [javaString(k), javaBoolean(v, first ? undefined : booleanDescHandle)]
+  })
+  return Buffer.concat([
+    Buffer.from([0xac, 0xed, 0, 5, 0x73]),
+    mapDesc,
+    Buffer.from([0x3f, 0x40, 0, 0]),
+    int32(12),
+    Buffer.from([0x77, 8]),
+    int32(16),
+    int32(entries.length),
+    ...body,
+    Buffer.from([0x78]),
+  ])
+}
+
+const FOTP_ITERATIONS = 1000
+const fotpSalt = fill(32, 21)
+const fotpMaster = fill(32, 31)
+const fotpDerived = pbkdf2Sync(PASSWORD, fotpSalt, FOTP_ITERATIONS, 32, 'sha512')
+const gcmParameters = (iv: Uint8Array) => Buffer.concat([Buffer.from([0x30, 0x11, 0x04, 0x0c]), iv, Buffer.from([0x02, 0x01, 0x10])])
+async function wrapKey(wrapper: Uint8Array, plain: Uint8Array, seed: number) {
+  const iv = fill(12, seed)
+  const k = await crypto.subtle.importKey('raw', wrapper, 'AES-GCM', false, ['encrypt'])
+  const sealedKey = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: Buffer.from('AES') }, k, plain))
+  return { mCipherText: signed(sealedKey), mParameters: signed(gcmParameters(iv)), mCipher: 'AES/GCM/NoPadding', mToken: 'AES' }
+}
+const masterJson = (iterations: number) => ({
+  mEncryptedKey: null as unknown,
+  mAlgorithm: 'PBKDF2withHmacSHA512',
+  mIterations: iterations,
+  mSalt: signed(fotpSalt),
+})
+const token = (o: Record<string, unknown>) => ({ algo: 'SHA1', counter: 0, digits: 6, period: 30, type: 'TOTP', lock: false, ...o })
+const fotpAccounts = [
+  { uuid: '11111111-aaaa-4aaa-8aaa-000000000001', secret: 'JBSWY3DPEHPK3PXP', token: token({ issuerExt: 'Example', issuerInt: 'Example', label: 'alice@example.com' }) },
+  { uuid: '11111111-aaaa-4aaa-8aaa-000000000002', secret: 'GEZDGNBVGY3TQOJQ', token: token({ issuerExt: 'Bank', issuerInt: 'Bank', label: 'bob', type: 'HOTP', counter: 4, digits: 8, algo: 'SHA256' }) },
+  { uuid: '11111111-aaaa-4aaa-8aaa-000000000003', secret: 'MFRGGZDFMZTWQ2LK', token: token({ issuerExt: 'Steam', issuerInt: 'Steam', label: 'gabe', digits: 5 }) },
+  { uuid: '11111111-aaaa-4aaa-8aaa-000000000004', secret: 'JBSWY3DPEHPK3PXP', token: token({ issuerExt: 'Odd', issuerInt: 'Odd', label: 'sha3', algo: 'MD5' }) },
+]
+const fotpEntries: [string, string | boolean][] = []
+for (const [i, a] of fotpAccounts.entries()) {
+  const key = await wrapKey(fotpMaster, base32Decode(a.secret), 100 + i)
+  fotpEntries.push([a.uuid, JSON.stringify({ key: JSON.stringify(key) })], [`${a.uuid}-token`, JSON.stringify(a.token)])
+}
+// A token whose master-key entry exists without token data, and booleans the app keeps next to the tokens.
+fotpEntries.push(['11111111-aaaa-4aaa-8aaa-000000000009', JSON.stringify({ key: JSON.stringify(await wrapKey(fotpMaster, base32Decode('JBSWY3DPEHPK3PXP'), 120)) })])
+fotpEntries.push(['restored', true], ['migrated', false])
+const withMaster = async (iterations: number): Promise<[string, string | boolean][]> => [
+  ['masterKey', JSON.stringify({ ...masterJson(iterations), mEncryptedKey: await wrapKey(fotpDerived, fotpMaster, 130) })],
+  ...fotpEntries,
+]
+put('freeotp2-backup.xml', javaHashMap(await withMaster(FOTP_ITERATIONS)))
+put('freeotp2-expensive.xml', javaHashMap(await withMaster(5_000_001)))
