@@ -314,6 +314,31 @@ it('row menu: first item focused on open, arrows wrap, Escape returns focus to t
   expect(root.querySelector('[role=menu]')).toBeNull()
 })
 
+it('row menu opens upward only when it would overflow the bottom and there is more room above', async () => {
+  replies.accounts = () => [wire('Solo')]
+  mount(() => <List hasRecoveryCode go={() => {}} />)
+  await settle()
+  const trigger = root.querySelector('[aria-haspopup=menu]') as HTMLButtonElement
+  const open = async (menuTop: number) => {
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return (this.getAttribute('role') === 'menu' ? { top: menuTop, bottom: menuTop + 160 } : { height: 36 }) as unknown as DOMRect
+    })
+    trigger.click()
+    await settle()
+    const up = root.querySelector('[role=menu]')!.classList.contains('up')
+    rect.mockRestore()
+    trigger.click()
+    await settle()
+    return up
+  }
+  vi.stubGlobal('innerHeight', 600)
+  expect(await open(100)).toBe(false)
+  expect(await open(520)).toBe(true)
+  vi.stubGlobal('innerHeight', 200)
+  expect(await open(90)).toBe(false)
+  vi.unstubAllGlobals()
+})
+
 it('list: copying and refreshes update rows in place; focus stays and the code never blanks', async () => {
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true })
   let used = 0
