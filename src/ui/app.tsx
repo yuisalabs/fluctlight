@@ -5,6 +5,7 @@ import type { ViewState } from '../background/protocol'
 import { t } from './i18n'
 import { Alert } from './parts'
 import { confirmParkId, resolve, type Flow, type ViewKind } from './router'
+import { Add, type AddOption } from './screens/add'
 import { ConfirmChip } from './screens/confirm'
 import { Edit } from './screens/edit'
 import { List, type Page } from './screens/list'
@@ -15,11 +16,19 @@ import { Trash } from './screens/trash'
 import { Unlock } from './screens/unlock'
 import { ViewContext, type Changes } from './view'
 
+const TASK_OPTIONS: AddOption[] = ['image', 'camera', 'import']
+
+// The task window opens straight on the option the popup handed over.
+function firstPage(kind: ViewKind): Page {
+  const task = new URL(location.href).searchParams.get('task') as AddOption | null
+  return kind === 'task' && task && TASK_OPTIONS.includes(task) ? { name: 'add', option: task } : { name: 'list' }
+}
+
 export function App(props: { kind: ViewKind }) {
   const [state, setState] = createSignal<ViewState | null>(null)
   const [failed, setFailed] = createSignal(false)
   const [flow, setFlow] = createSignal<Flow>(null)
-  const [page, setPage] = createSignal<Page>({ name: 'list' })
+  const [page, setPage] = createSignal<Page>(firstPage(props.kind))
   const [changes, setChanges] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0 })
 
   // Replies can arrive out of order when changes come in quick succession; only the newest request counts.
@@ -52,6 +61,10 @@ export function App(props: { kind: ViewKind }) {
   const editId = () => {
     const p = page()
     return p.name === 'edit' ? p.id : null
+  }
+  const addOption = () => {
+    const p = page()
+    return p.name === 'add' ? p : null
   }
   const toList = () => setPage({ name: 'list' })
   const Retry = () => (
@@ -116,17 +129,7 @@ export function App(props: { kind: ViewKind }) {
               </button>
             </section>
           </Match>
-          <Match when={unlocked() && page().name === 'add'}>
-            <section class="screen">
-              <header class="bar">
-                <button type="button" onClick={toList}>
-                  {t('common.back')}
-                </button>
-                <h1>{t('add.title')}</h1>
-              </header>
-              <p>{t('add.soon')}</p>
-            </section>
-          </Match>
+          <Match when={unlocked() && addOption()}>{(opt) => <Add back={toList} option={opt().option} />}</Match>
           <Match when={unlocked() && state()}>{(s) => <List hasRecoveryCode={s().hasRecoveryCode} go={setPage} />}</Match>
         </Switch>
       </main>

@@ -56,10 +56,11 @@ function collect(items: { source: string; results: (AccountDraft | Reason)[] }[]
   return { drafts: drafts.slice(0, MAX_BATCH), failures, capped: drafts.length > MAX_BATCH }
 }
 
-// Per image: authenticator QRs win; otherwise the image is reported once with the most helpful reason.
-export function qrBatch(images: { source: string; texts: string[] }[]): Batch {
+// Per image: authenticator QRs win; otherwise the image is reported once with the most helpful reason. null texts: unreadable image.
+export function qrBatch(images: { source: string; texts: string[] | null }[]): Batch {
   return collect(
     images.map(({ source, texts }) => {
+      if (!texts) return { source, results: ['image' as const] }
       const kinds = texts.map(classifyQr)
       const auth = texts.filter((_, i) => kinds[i] === 'otpauth' || kinds[i] === 'migration')
       if (auth.length) return { source, results: auth.flatMap(linkResults) }

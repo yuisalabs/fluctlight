@@ -22,6 +22,7 @@ it('QR results map to the product messages: Microsoft app-only, damaged migratio
     { source: 'dmg.png', texts: ['otpauth-migration://offline?data=AAAA'] },
     { source: 'url.png', texts: ['https://example.com/'] },
     { source: 'blank.png', texts: [] },
+    { source: 'broken.png', texts: null },
     { source: 'ok.png', texts: [link(1), 'https://example.com/'] },
   ])
   expect(b.drafts).toHaveLength(1)
@@ -30,6 +31,7 @@ it('QR results map to the product messages: Microsoft app-only, damaged migratio
     ['dmg.png', 'damaged'],
     ['url.png', 'not-otp'],
     ['blank.png', 'no-qr'],
+    ['broken.png', 'image'],
   ])
   expect(reasonText(b.failures[0])).toMatch(/different authenticator app/)
   expect(reasonText(b.failures[1])).toMatch(/damaged or incomplete.*rescanning will not help/i)

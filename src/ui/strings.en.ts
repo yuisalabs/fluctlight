@@ -114,7 +114,6 @@ export const strings = {
   'fill.failed': 'Could not fill the code. Try again in a moment.',
 
   'add.title': 'Add account',
-  'add.soon': 'Adding accounts is not available yet.',
   'add.tab': 'Scan QR on this tab',
   'add.tabHint': 'Find a QR code on the page that is open now.',
   'add.camera': 'Scan with camera',
