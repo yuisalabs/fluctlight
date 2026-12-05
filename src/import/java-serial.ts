@@ -3,6 +3,7 @@ import { FileFailure } from './registry'
 // Reads the subset of the Java object serialization stream that a SharedPreferences map uses
 // (java.util.HashMap and boxed values). Everything else is a damaged file.
 const MAX_DEPTH = 32
+const MAX_CHAIN = 8
 const BASE_HANDLE = 0x7e0000
 const PRIMITIVE_SIZE: Record<string, number> = { B: 1, C: 2, D: 8, F: 4, I: 4, J: 8, S: 2, Z: 1 }
 
@@ -117,7 +118,10 @@ class Reader {
     const obj: JavaObject = { cls, annotations: new Map() }
     this.handle(obj)
     const chain: ClassDesc[] = []
-    for (let c: ClassDesc | null = cls; c; c = c.superclass) chain.unshift(c)
+    for (let c: ClassDesc | null = cls; c; c = c.superclass) {
+      if (chain.length >= MAX_CHAIN || chain.includes(c)) bad()
+      chain.unshift(c)
+    }
     for (const c of chain) {
       if (c.flags & 0x04 || !(c.flags & 0x02)) bad()
       for (const f of c.fields) {

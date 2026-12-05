@@ -50,4 +50,17 @@ describe('FreeOTP 2 backup', () => {
     const got = await run('x.xml', Uint8Array.from([0xac, 0xed, 0, 5, 0x74, 0, 2, 0x68, 0x69]))
     expect(reasons(got)).toEqual([['x.xml', 'corrupt']])
   })
+
+  it('refuses a class descriptor that is its own superclass without hanging', async () => {
+    const loop = [0xac, 0xed, 0, 5, 0x73, 0x72, 0, 1, 0x41, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0x78, 0x71, 0, 0x7e, 0, 0]
+    const started = performance.now()
+    expect(reasons(await run('loop.xml', Uint8Array.from(loop)))).toEqual([['loop.xml', 'corrupt']])
+    expect(performance.now() - started).toBeLessThan(500)
+  })
+
+  it('refuses a long superclass chain', async () => {
+    const level = [0x72, 0, 1, 0x41, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0x78]
+    const chain = [0xac, 0xed, 0, 5, 0x73, ...Array(20).fill(level).flat(), 0x70]
+    expect(reasons(await run('chain.xml', Uint8Array.from(chain)))).toEqual([['chain.xml', 'corrupt']])
+  })
 })

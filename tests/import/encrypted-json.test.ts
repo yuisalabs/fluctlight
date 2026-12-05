@@ -33,9 +33,9 @@ describe.each(cases)('$app encrypted ($file)', ({ app, file, plain }) => {
     expect(got).toEqual({ drafts: [], failures: [{ source: file, reason: 'needs-password', app }] })
   })
 
-  it('reports bad-password when cancelled after a wrong attempt', async () => {
+  it('reports needs-password also when cancelled after a wrong attempt', async () => {
     const got = await runWith(file, asker('nope', null).ask)
-    expect(got.failures).toEqual([{ source: file, reason: 'bad-password', app }])
+    expect(got.failures).toEqual([{ source: file, reason: 'needs-password', app }])
   })
 
   it('lets later files import after a cancelled one', async () => {
@@ -66,6 +66,10 @@ describe('Aegis slots and caps', () => {
 
   it('refuses scrypt memory above 128 MiB', async () => {
     expect(await expensive((v) => (v.header.slots[2] = passwordSlot(2 ** 18, 8, 1)))).toEqual([{ source: 'a.json', reason: 'too-expensive', app: 'Aegis' }])
+  })
+
+  it('counts the per-lane scrypt memory (large p, small N)', async () => {
+    expect(await expensive((v) => (v.header.slots[2] = passwordSlot(2, 8, 2 ** 20)))).toEqual([{ source: 'a.json', reason: 'too-expensive', app: 'Aegis' }])
   })
 
   it('refuses more than 8 slots', async () => {

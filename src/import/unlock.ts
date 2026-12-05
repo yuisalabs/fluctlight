@@ -29,12 +29,12 @@ export async function pbkdf2(password: Uint8Array, salt: Uint8Array, iterations:
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash }, base, bytes * 8))
 }
 
-/** Asks until `open` accepts a password. A wrong password re-asks with `true`; cancelling reports the file. */
+/** Asks until `open` accepts a password. A wrong password re-asks with `true`; cancelling reports the file as needing a password. */
 export async function unlock<T>(ask: AskPassword, open: (password: string) => Promise<T | null>): Promise<T> {
   let wrong = false
   for (;;) {
     const password = await ask(wrong)
-    if (password === null) throw new FileFailure(wrong ? 'bad-password' : 'needs-password')
+    if (password === null) throw new FileFailure('needs-password')
     const opened = await open(password)
     if (opened !== null) return opened
     wrong = true

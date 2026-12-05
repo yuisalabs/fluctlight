@@ -21,7 +21,7 @@ function passwordSlots(raw: unknown[]): Slot[] {
     const o = s as Record<string, unknown>
     const [n, r, p] = [posInt(o.n), posInt(o.r), posInt(o.p)]
     work += n * r * p
-    if (128 * n * r > MAX_SCRYPT_BYTES || work > MAX_SCRYPT_WORK) throw new FileFailure('too-expensive')
+    if (128 * r * (n + p) > MAX_SCRYPT_BYTES || work > MAX_SCRYPT_WORK) throw new FileFailure('too-expensive')
     if (n < 2 || !Number.isInteger(Math.log2(n))) throw new FileFailure('corrupt')
     const params = o.key_params as Record<string, unknown> | undefined
     if (!isObject(params)) throw new FileFailure('corrupt')
