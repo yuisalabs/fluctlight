@@ -10,12 +10,14 @@ async function texts(file: Blob): Promise<string[] | null> {
   let bmp: ImageBitmap
   try {
     bmp = await createImageBitmap(file)
-  } catch {
+  } catch (e) {
+    console.error("image open failed", e)
     return null
   }
   try {
     return await decodeQrYielding(whole(bmp))
-  } catch {
+  } catch (e) {
+    console.error("qr decode failed", e)
     return null
   } finally {
     bmp.close()

@@ -8,6 +8,21 @@ import { decodeQr, decodeQrYielding } from '../../src/qr/decode'
 const A = 'otpauth://totp/Example:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example'
 const B = 'otpauth://totp/Bank:bob?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=Bank&digits=8'
 
+// Like the browser ImageData: the fields are prototype getters, so object spread does not copy them.
+class Pixels {
+  #data: Uint8ClampedArray
+  #width: number
+  #height: number
+  constructor(data: Uint8ClampedArray, width: number, height: number) {
+    this.#data = data
+    this.#width = width
+    this.#height = height
+  }
+  get data() { return this.#data }
+  get width() { return this.#width }
+  get height() { return this.#height }
+}
+
 function load(name: string): ImageData {
   const buf = readFileSync(join(import.meta.dirname, '..', 'fixtures', name))
   const w = buf.readUInt32BE(16)
@@ -24,7 +39,7 @@ function load(name: string): ImageData {
     const v = raw[Math.floor(i / w) * (w + 1) + 1 + (i % w)]
     data.set([v, v, v, 255], i * 4)
   }
-  return { data, width: w, height: h, colorSpace: 'srgb' } as ImageData
+  return new Pixels(data, w, h) as unknown as ImageData
 }
 
 describe('decodeQr', () => {

@@ -56,7 +56,8 @@ function* scan(img: Img, found: Set<string>, max: number, thorough: boolean): Ge
     if (hit && hit.data) found.add(hit.data)
   }
   // Blank each hit out of a copy so the next pass can see the remaining codes.
-  const work = { ...img, data: img.data.slice() }
+  // Spelled out: a browser ImageData keeps width and height on its prototype, so spreading it would drop them.
+  const work = { width: img.width, height: img.height, data: img.data.slice() }
   for (let i = 0; i < max * 2 && found.size < max; i++) {
     const hit = jsQR(work.data, work.width, work.height)
     if (!hit || !hit.data || found.has(hit.data)) break
