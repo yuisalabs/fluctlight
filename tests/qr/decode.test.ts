@@ -56,6 +56,7 @@ describe('classifyQr', () => {
     expect(classifyQr('OTPAUTH://hotp/x?secret=AA')).toBe('otpauth')
     expect(classifyQr('otpauth-migration://offline?data=abc')).toBe('migration')
     expect(classifyQr('msauth://code/abc')).toBe('microsoft-app-only')
+    expect(classifyQr('phonefactor://activate_account?code=1&url=https://x')).toBe('microsoft-app-only')
     expect(classifyQr('https://example.com')).toBe('other')
     expect(classifyQr('')).toBe('other')
   })

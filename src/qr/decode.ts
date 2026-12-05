@@ -49,19 +49,20 @@ function whiteOut(img: Img, loc: { [k: string]: { x: number; y: number } }) {
   for (let y = y0; y < y1; y++) img.data.fill(255, (y * img.width + x0) * 4, (y * img.width + x1) * 4)
 }
 
-function scan(img: Img, found: Set<string>, max: number) {
+function scan(img: Img, found: Set<string>, max: number, thorough: boolean) {
   const read = (i: Img) => {
     const hit = jsQR(i.data, i.width, i.height)
     if (hit && hit.data) found.add(hit.data)
   }
   // Blank each hit out of a copy so the next pass can see the remaining codes.
   const work = { ...img, data: img.data.slice() }
-  while (found.size < max) {
+  for (let i = 0; i < max * 2 && found.size < max; i++) {
     const hit = jsQR(work.data, work.width, work.height)
-    if (!hit || !hit.data) break
+    if (!hit || !hit.data || found.has(hit.data)) break
     found.add(hit.data)
     whiteOut(work, hit.location)
   }
+  if (!thorough) return
   // Square tiles (short side, then half of it) at half-tile stride: a code cut by one boundary sits whole in another.
   for (const f of [1, 0.5]) {
     const t = Math.floor(Math.min(img.width, img.height) * f)
@@ -76,7 +77,8 @@ function scan(img: Img, found: Set<string>, max: number) {
   }
 }
 
-export function decodeQr(image: ImageData, max = 10): string[] {
+// fast (camera): one pass over the capped image; thorough (files, screenshots): tiles and smaller retries.
+export function decodeQr(image: ImageData, max = 10, { thorough = true } = {}): string[] {
   const long = Math.max(image.width, image.height)
   const base = long > LONG_SIDE ? LONG_SIDE / long : 1
   const found = new Set<string>()
@@ -85,8 +87,8 @@ export function decodeQr(image: ImageData, max = 10): string[] {
     const w = Math.max(1, Math.round(image.width * k))
     const h = Math.max(1, Math.round(image.height * k))
     if (Math.min(w, h) < 21) break
-    scan(resample(image, w, h), found, max)
-    if (found.size) break
+    scan(resample(image, w, h), found, max, thorough)
+    if (found.size || !thorough) break
   }
   return [...found].slice(0, max)
 }
