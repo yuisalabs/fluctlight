@@ -1,6 +1,7 @@
 import { createSignal, createUniqueId, onCleanup } from 'solid-js'
 import { send } from '../../background/client'
 import type { Flow } from '../router'
+import { MIN_PASSWORD_LENGTH } from '../../vault/password'
 import { reason } from '../forms'
 import { t } from '../i18n'
 import { Alert, Busy, Field, NewPasswordForm } from '../parts'
@@ -50,7 +51,7 @@ export function NewPassword(props: { setFlow: (f: Flow) => void }) {
       await send({ t: 'change-password', password })
       props.setFlow('forgot-recovery')
     } catch (e) {
-      return t(reason(e) === 'WeakPasswordError' ? 'password.short' : 'common.generic')
+      return reason(e) === 'WeakPasswordError' ? t('password.short', { n: MIN_PASSWORD_LENGTH }) : t('common.generic')
     }
   }
   return (

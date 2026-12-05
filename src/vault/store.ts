@@ -2,9 +2,8 @@ import { generateDataKey } from '../crypto/aead'
 import { addSlot, openWithKey, sealVault, type KeySlot, type VaultFile } from '../crypto/vault-file'
 import type { Account } from '../otp/account'
 import { enforceAutoLock } from './autolock'
+import { MIN_PASSWORD_LENGTH, passwordLongEnough } from './password'
 import { lockCount, requireKey, serial, storeSessionKey, takeOneTimeKey } from './session'
-
-export const MIN_PASSWORD_LENGTH = 8
 
 export class WeakPasswordError extends Error {
   override name = 'WeakPasswordError'
@@ -32,7 +31,7 @@ async function requireVaultFile(): Promise<VaultFile> {
 }
 
 function checkPassword(password: string): void {
-  if (password.length < MIN_PASSWORD_LENGTH) throw new WeakPasswordError(`password shorter than ${MIN_PASSWORD_LENGTH}`)
+  if (!passwordLongEnough(password)) throw new WeakPasswordError(`password shorter than ${MIN_PASSWORD_LENGTH}`)
 }
 
 // Call inside serial(). Reads the record back and puts the previous one back if it differs.

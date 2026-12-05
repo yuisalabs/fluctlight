@@ -1,5 +1,6 @@
 import { Show, createSignal, createUniqueId, onCleanup } from 'solid-js'
 import { passwordError } from './forms'
+import { MIN_PASSWORD_LENGTH } from '../vault/password'
 import { t } from './i18n'
 
 export const focusNow = (el: HTMLElement) => queueMicrotask(() => el.focus())
@@ -17,6 +18,7 @@ export function Field(props: {
   list?: string
   placeholder?: string
   onKeyDown?: (e: KeyboardEvent) => void
+  onBlur?: () => void
 }) {
   const id = createUniqueId()
   return (
@@ -37,6 +39,7 @@ export function Field(props: {
         list={props.list}
         placeholder={props.placeholder}
         onKeyDown={(e) => props.onKeyDown?.(e)}
+        onBlur={() => props.onBlur?.()}
       />
     </div>
   )
@@ -88,7 +91,7 @@ export function NewPasswordForm(props: {
     setPassword('')
     setConfirm('')
     setError(null)
-    if (problem) return void setError(t(problem === 'short' ? 'password.short' : 'password.mismatch'))
+    if (problem) return void setError(problem === 'short' ? t('password.short', { n: MIN_PASSWORD_LENGTH }) : t('password.mismatch'))
     setBusy(true)
     try {
       setError((await props.save(p)) ?? null)
@@ -104,7 +107,7 @@ export function NewPasswordForm(props: {
       <Field label={props.label} value={password()} onInput={setPassword} autocomplete="new-password" autofocus invalid={!!error()} describedBy={`${ruleId} ${errorId}`} />
       <Field label={t('setup.confirm')} value={confirm()} onInput={setConfirm} autocomplete="new-password" invalid={!!error()} describedBy={errorId} />
       <p id={ruleId} class="hint">
-        {t('setup.rule')}
+        {t('setup.rule', { n: MIN_PASSWORD_LENGTH })}
       </p>
       <Alert id={errorId} text={error()} />
       <Busy busy={busy()} label={props.submit} busyLabel={props.busyLabel} />

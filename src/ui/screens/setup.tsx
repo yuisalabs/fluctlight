@@ -1,5 +1,6 @@
 import { send } from '../../background/client'
 import type { Flow } from '../router'
+import { MIN_PASSWORD_LENGTH } from '../../vault/password'
 import { reason } from '../forms'
 import { t } from '../i18n'
 import { NewPasswordForm, focusNow } from '../parts'
@@ -14,7 +15,7 @@ export function Setup(props: { setFlow: (f: Flow) => void }) {
     } catch (e) {
       props.setFlow(null)
       if (reason(e) === 'VaultExistsError') return
-      return t(reason(e) === 'WeakPasswordError' ? 'password.short' : 'common.generic')
+      return reason(e) === 'WeakPasswordError' ? t('password.short', { n: MIN_PASSWORD_LENGTH }) : t('common.generic')
     }
   }
   return (

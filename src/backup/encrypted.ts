@@ -4,9 +4,9 @@ import { attempt, draftOf, isObject, str } from '../import/common'
 import { FileFailure, registerReader } from '../import/registry'
 import { gcmOpen, unlock, utf8 } from '../import/unlock'
 import type { Account, AccountDraft } from '../otp/account'
+import { MIN_PASSWORD_LENGTH, passwordLongEnough } from '../vault/password'
 
 export const BACKUP_FORMAT = 'xthenticator-backup'
-export const MIN_BACKUP_PASSWORD = 8
 const CAPS = { m: [8, 2 ** 20], t: [1, 64], p: [1, 16] } as const
 
 export class BackupPasswordError extends Error {
@@ -14,7 +14,7 @@ export class BackupPasswordError extends Error {
 }
 
 export async function exportEncrypted(accounts: Account[], password: string, cost: Argon2Cost = KDF_DEFAULT): Promise<string> {
-  if (password.length < MIN_BACKUP_PASSWORD) throw new BackupPasswordError(`Backup password needs at least ${MIN_BACKUP_PASSWORD} characters`)
+  if (!passwordLongEnough(password)) throw new BackupPasswordError(`Backup password needs at least ${MIN_PASSWORD_LENGTH} characters`)
   const live = accounts
     .filter((a) => a.trashedAt === undefined)
     .map(({ id: _id, trashedAt: _t, secret, ...rest }) => ({ ...rest, secret: b64(secret) }))

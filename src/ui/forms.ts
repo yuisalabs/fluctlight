@@ -1,11 +1,11 @@
 import { RequestError } from '../background/client'
 import { cleanRecoveryInput } from '../crypto/recovery-code'
 import type { LockTiming } from '../vault/autolock'
-import { MIN_PASSWORD_LENGTH } from '../vault/store'
+import { passwordLongEnough } from '../vault/password'
 import { t } from './i18n'
 
 export function passwordError(password: string, confirm: string): 'short' | 'mismatch' | null {
-  if ([...password].length < MIN_PASSWORD_LENGTH) return 'short'
+  if (!passwordLongEnough(password)) return 'short'
   return password === confirm ? null : 'mismatch'
 }
 
