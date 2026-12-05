@@ -14,7 +14,7 @@ type Pin = { token: string; els: HTMLInputElement[]; url: string; otp: boolean }
 // The probe pins the target in the extension's isolated world; the fill only ever writes into that pin.
 export async function pageAction(a: PageArgs): Promise<ProbeResult | PageOutcome | null> {
   const OTP_NAME = /one[\s_-]?time|otp|2fa|mfa|two[\s_-]?factor|verif|authenticat|security[\s_-]?code|^code$/i
-  const NOT_CODE = /current-password|new-password|username|email|(^|s)(tel|postal-code|cc-)/i
+  const NOT_CODE = /current-password|new-password|username|email|(^|\s)(tel|postal-code|cc-)/i
   const TEXT_TYPES = ['text', 'tel', 'number', 'password']
   const g = globalThis as unknown as { __xthenticatorPin?: Pin }
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))

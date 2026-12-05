@@ -57,6 +57,11 @@ it('a phone or postcode field is never a code field, while an exact code length 
   expect(await probe()).toMatchObject({ field: true })
 })
 
+it('address-section hints such as "billing postal-code" or "work tel" are excluded too', async () => {
+  document.body.innerHTML = '<input autocomplete="billing postal-code" maxlength="6" inputmode="numeric"><input autocomplete="work tel" maxlength="6" inputmode="numeric">'
+  expect(await probe()).toMatchObject({ field: false })
+})
+
 it('refuses a single field shorter than the code', async () => {
   document.body.innerHTML = '<input name="otp" maxlength="4">'
   await probe()
