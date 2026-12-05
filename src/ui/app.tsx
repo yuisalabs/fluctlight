@@ -24,6 +24,7 @@ const TASK_OPTIONS: AddOption[] = ['image', 'camera', 'import']
 function firstPage(kind: ViewKind): Page {
   const task = new URL(location.href).searchParams.get('task')
   if (kind === 'task' && task === 'backup') return { name: 'backup' }
+  if (kind === 'task' && task === 'clipboard') return { name: 'settings' }
   return kind === 'task' && task && TASK_OPTIONS.includes(task as AddOption) ? { name: 'add', option: task as AddOption } : { name: 'list' }
 }
 

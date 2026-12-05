@@ -223,6 +223,14 @@ export function Settings(props: { back: () => void; go: (p: Page) => void; timin
   // The permission prompt needs the click's own user gesture, so the request is the first call.
   const clipboard = (on: boolean, el: HTMLInputElement) => {
     if (!on) return save({ clipboardClear: false }, el)
+    // The prompt can close the toolbar popup, so it is answered in the task window (spec 14.5).
+    if (view.kind === 'popup') {
+      el.checked = false
+      return void send({ t: 'open-task', task: 'clipboard' }).then(
+        () => window.close(),
+        () => setError(t('add.taskFailed')),
+      )
+    }
     const denied = () => ((el.checked = false), setError(t('settings.clipboardDenied')))
     chrome.permissions.request({ permissions: ['clipboardRead'] }).then((granted) => (granted ? save({ clipboardClear: true }, el) : denied()), denied)
   }

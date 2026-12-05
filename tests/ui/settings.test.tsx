@@ -99,6 +99,20 @@ it('shows the defaults: auto-lock 15, chip on, clock on, clipboard off with no d
   expect(root.textContent).toContain('device clock is used as it is')
 })
 
+it('popup: the clipboard toggle hands off to the task window without asking for the permission', async () => {
+  const close = vi.spyOn(window, 'close').mockImplementation(() => {})
+  mount(() => <Settings back={() => {}} go={() => {}} timing={{ minutes: 15 }} hasRecoveryCode={false} />, 'popup')
+  await settle()
+  const box = control('Clear the clipboard after copying')
+  click(box)
+  await settle()
+  expect(request).not.toHaveBeenCalled()
+  expect(box.checked).toBe(false)
+  expect(sent('open-task')).toEqual([{ t: 'open-task', task: 'clipboard' }])
+  expect(sent('set-settings')).toEqual([])
+  expect(close).toHaveBeenCalled()
+})
+
 it('a stored value outside the allowed set never reaches the screen: the background normalizes it', async () => {
   const { normalizeSettings } = await import('../../src/settings')
   prefs = normalizeSettings({ clipboardClearSeconds: 7, openMode: 'tab', chip: 'yes' })
@@ -106,6 +120,16 @@ it('a stored value outside the allowed set never reaches the screen: the backgro
   await settle()
   expect(control('Show the chip beside one-time-code fields').checked).toBe(true)
   expect(control('Popup').checked).toBe(true)
+  expect(control('Clear the clipboard after copying').checked).toBe(false)
+})
+
+it('a stored clear delay outside the choices shows the default 30 seconds', async () => {
+  const { normalizeSettings } = await import('../../src/settings')
+  prefs = normalizeSettings({ clipboardClear: true, clipboardClearSeconds: 7 })
+  screen()
+  await settle()
+  expect(control('Clear the clipboard after copying').checked).toBe(true)
+  expect(control('30 seconds').checked).toBe(true)
 })
 
 it('the clock toggle sends the setting, and a failed save puts the box back with an error', async () => {

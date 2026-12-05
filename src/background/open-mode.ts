@@ -61,7 +61,7 @@ export async function openConfirmWindow(parkId: string): Promise<void> {
   await chrome.windows.create({ url: chrome.runtime.getURL(`${UI_PAGE}?view=confirm#confirm-chip/${parkId}`), type: 'popup', focused: true, width: 400, height: 320 })
 }
 
-export const TASKS = ['image', 'camera', 'import', 'backup'] as const
+export const TASKS = ['image', 'camera', 'import', 'backup', 'clipboard'] as const
 export type Task = (typeof TASKS)[number]
 type TaskWindow = { windowId: number; tabId: number; task: Task }
 
