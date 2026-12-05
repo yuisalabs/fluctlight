@@ -3,12 +3,13 @@ import { findTargets, type Target } from './fields'
 
 type Chip = { target: Target; host: HTMLElement; button: HTMLButtonElement; field: HTMLInputElement; cache?: { at: number; reply: ChipList | null } }
 type View = { k: 'locked' } | { k: 'list'; matches: ChipAccount[]; others: ChipAccount[] | null } | { k: 'remember'; account: ChipAccount }
-type Panel = { chip: Chip; host: HTMLElement; mount: HTMLElement; enter?: () => void }
+type Panel = { chip: Chip; host: HTMLElement; mount: HTMLElement; style: string; at: number; enter?: () => void }
 
 const SIZE = 20
 const ASK_EVERY = 1000
 const RESCAN = 300
 const QUIET = 500
+const DWELL = 500
 const WATCHED = ['type', 'autocomplete', 'name', 'id', 'maxlength', 'hidden', 'style', 'class', 'disabled', 'readonly', 'inputmode', 'pattern']
 const t = (key: string, ...subs: string[]) => chrome.i18n.getMessage(key, subs)
 
@@ -76,9 +77,22 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
   let stopped = false
 
   const mo = new MutationObserver((rs) => {
+    if (rs.some((r) => [...r.removedNodes].some((n) => ours.has(n)))) return tamper()
     const foreign = rs.some((r) => !ours.has(r.target) && !(r.type === 'childList' && [...r.addedNodes, ...r.removedNodes].every((n) => ours.has(n))))
     if (foreign && !timer && !stopped) timer = setTimeout(scan, RESCAN)
   })
+
+  // Any change to our own hosts' attributes or children is a page trying to hide or move the UI: rebuild from scratch.
+  const guard = new MutationObserver(() => tamper())
+  const watch = (host: HTMLElement) => guard.observe(host, { attributes: true, childList: true })
+
+  function tamper() {
+    if (stopped) return
+    close()
+    for (const c of chips.values()) (ours.delete(c.host), c.host.remove())
+    chips.clear()
+    scan()
+  }
 
   function stop() {
     if (stopped) return
@@ -86,6 +100,7 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
     clearTimeout(timer)
     ac.abort()
     mo.disconnect()
+    guard.disconnect()
     for (const n of ours) (n as Element).remove()
     ours.clear()
     chips.clear()
@@ -118,15 +133,17 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
       const f = inputs[0].getBoundingClientRect()
       const w = Math.min(280, innerWidth - 16)
       put(panel.host, Math.max(8, Math.min(f.left, innerWidth - w - 8)), Math.max(r.bottom, f.bottom) + 4, w)
+      if (panel.host.style.cssText !== panel.style) (panel.style = panel.host.style.cssText), (panel.at = Date.now())
     }
+    guard.takeRecords()
   }
 
   function close(refocus = false) {
     seq++
     if (!panel) return
     const { chip, host } = panel
-    host.remove()
     ours.delete(host)
+    host.remove()
     panel = null
     chip.button.setAttribute('aria-expanded', 'false')
     if (refocus) {
@@ -151,17 +168,47 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
     const { host, root } = shadowHost()
     const mount = el('div')
     root.append(mount)
-    panel = { chip: c, host, mount }
+    panel = { chip: c, host, mount, style: '', at: Date.now() }
     ours.add(host)
     document.documentElement.append(host)
+    watch(host)
     c.button.setAttribute('aria-expanded', 'true')
     draw(reply.locked ? { k: 'locked' } : { k: 'list', matches: reply.matches, others: reply.others }, focusList)
     place(c)
   }
 
+  const clean = (n: Element) => {
+    const s = getComputedStyle(n)
+    return (s.opacity || '1') === '1' && (s.filter || 'none') === 'none' && (s.clipPath || 'none') === 'none' && (s.visibility || 'visible') === 'visible'
+  }
+  const has = (sel: string) => {
+    try {
+      return !!document.querySelector(sel)
+    } catch {
+      return false
+    }
+  }
+
+  // A click or Enter acts only on a panel the user can really see: shown a while, untouched, on top, and not covered by a top-layer element.
+  function gate(n: HTMLElement, f: () => void) {
+    const p = panel
+    if (!p || Date.now() - p.at < DWELL) return
+    const de = document.documentElement
+    const ok =
+      p.host.style.cssText === p.style &&
+      de.lastElementChild === p.host &&
+      clean(de) &&
+      clean(p.host) &&
+      n.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false &&
+      !has(':modal, :popover-open, :fullscreen')
+    if (ok) f()
+    else close()
+  }
+
   function draw(v: View, focus: boolean) {
     if (!panel) return
     const p = panel
+    p.at = Date.now()
     const alert = el('p', { class: 'alert', role: 'alert' })
     alert.hidden = true
     const warn = (m: string) => ((alert.textContent = m), (alert.hidden = false))
@@ -171,7 +218,7 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
 
     const button = (text: string, f: () => void) => {
       const b = el('button', { class: 'act', type: 'button' }, text)
-      b.addEventListener('click', (e) => trusted(e) && f())
+      b.addEventListener('click', (e) => trusted(e) && gate(b, f))
       return b
     }
 
@@ -207,7 +254,7 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
             const avatar = el('span', { class: 'av', 'aria-hidden': 'true' }, label(a).charAt(0).toUpperCase())
             avatar.style.background = `hsl(${hue(label(a))} 55% 35%)`
             const li = el('li', { role: 'option', 'aria-selected': 'false', tabindex: '-1', 'data-id': a.id }, avatar, el('span', { class: 'tx' }, el('span', {}, label(a)), ...(a.issuer && a.name ? [el('span', { class: 'sub' }, a.name)] : [])))
-            li.addEventListener('click', (e) => trusted(e) && void pick(a))
+            li.addEventListener('click', (e) => trusted(e) && gate(li, () => void pick(a)))
             return li
           }),
         )
@@ -222,7 +269,7 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
           select(rs[(i + (e.key === 'ArrowDown' ? 1 : -1) + rs.length) % rs.length])
         } else if (e.key === 'Enter' && i >= 0) {
           e.preventDefault()
-          void pick(items.find((a) => a.id === rs[i].dataset.id)!)
+          gate(rs[i], () => void pick(items.find((a) => a.id === rs[i].dataset.id)!))
         }
       })
       fill(items)
@@ -265,20 +312,22 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
     onTrusted('click', () => (panel?.chip === c ? close() : void open(c, true)), button)
     ours.add(host)
     document.documentElement.append(host)
+    watch(host)
     place(c)
     return c
   }
 
   function scan() {
+    clearTimeout(timer)
     timer = undefined
-    if (!alive()) return
+    if (stopped || !alive()) return
     const found = findTargets(document)
     const keep = new Set(found.map((f) => f.inputs[0]))
     for (const [k, c] of chips) {
       if (keep.has(k)) continue
       if (panel?.chip === c) close()
-      c.host.remove()
       ours.delete(c.host)
+      c.host.remove()
       chips.delete(k)
     }
     for (const target of found) {

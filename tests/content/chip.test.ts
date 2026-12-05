@@ -9,6 +9,7 @@ const LIST = { locked: false, matches: [{ id: 'a1', issuer: 'GitHub', name: 'me@
 const hosts = () => [...document.documentElement.children].filter((c) => c.localName === 'div' && c.hasAttribute('style'))
 const key = (k: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
 const input = () => document.getElementById('c') as HTMLInputElement
+const dwell = () => new Promise((r) => setTimeout(r, 520))
 const panelRoot = () => roots[roots.length - 1].root
 
 beforeEach(() => {
@@ -48,6 +49,7 @@ it('list message carries ids and names only', async () => {
   expect(row.textContent).toContain('GitHub')
   expect(row.textContent).toContain('me@example.com')
   expect(row.dataset.id).toBe('a1')
+  await dwell()
   row.click()
   await vi.waitFor(() => expect(send).toHaveBeenCalledWith({ t: 'chip-fill', id: 'a1' }))
   for (const [m] of send.mock.calls) expect(Object.keys(m).sort()).toEqual(m.t === 'chip-fill' ? ['id', 't'] : ['t'])
@@ -87,8 +89,10 @@ it('others list: search filters and a pick from it asks to remember the site', a
   search.value = 'bet'
   search.dispatchEvent(new Event('input'))
   expect([...panelRoot().querySelectorAll('li')].map((l) => l.textContent)).toEqual(['BBeta'])
+  await dwell()
   panelRoot().querySelector('li')!.click()
   await vi.waitFor(() => expect(panelRoot().textContent).toContain('chipRemember'))
+  await dwell()
   panelRoot().querySelector('button')!.click()
   await vi.waitFor(() => expect(send).toHaveBeenCalledWith({ t: 'chip-remember', id: 'y' }))
 })
@@ -100,6 +104,7 @@ it('locked vault shows one open button', async () => {
   await vi.waitFor(() => expect(roots).toHaveLength(2))
   const b = panelRoot().querySelectorAll('button')
   expect(b).toHaveLength(1)
+  await dwell()
   b[0].click()
   expect(send).toHaveBeenCalledWith({ t: 'chip-open' })
   expect(hosts()).toHaveLength(1)
@@ -124,4 +129,48 @@ it('removes everything when the extension context is invalidated', async () => {
   await Promise.resolve()
   vi.advanceTimersByTime(300)
   expect(hosts()).toHaveLength(0)
+})
+
+const fills = () => send.mock.calls.filter(([m]) => m.t === 'chip-fill')
+const openPanel = async () => {
+  stop = startChip(() => true)
+  input().focus()
+  await vi.waitFor(() => expect(roots).toHaveLength(2))
+  await dwell()
+}
+const panelHost = () => document.documentElement.lastElementChild as HTMLElement
+
+it('a click on a panel hidden by the page does nothing', async () => {
+  await openPanel()
+  panelHost().style.opacity = '0'
+  panelRoot().querySelector('li')!.click()
+  expect(fills()).toHaveLength(0)
+  await vi.waitFor(() => expect(hosts().length).toBeLessThanOrEqual(1))
+})
+
+it('a click while the page dims the document does nothing', async () => {
+  await openPanel()
+  document.documentElement.style.opacity = '.01'
+  panelRoot().querySelector('li')!.click()
+  expect(fills()).toHaveLength(0)
+  expect(hosts()).toHaveLength(1)
+  document.documentElement.style.opacity = ''
+})
+
+it('a page element placed on top makes the click do nothing', async () => {
+  await openPanel()
+  document.documentElement.append(document.createElement('div'))
+  panelRoot().querySelector('li')!.click()
+  expect(fills()).toHaveLength(0)
+})
+
+it('a click right after the panel is drawn is ignored, a later one fills', async () => {
+  stop = startChip(() => true)
+  input().focus()
+  await vi.waitFor(() => expect(roots).toHaveLength(2))
+  panelRoot().querySelector('li')!.click()
+  expect(fills()).toHaveLength(0)
+  await dwell()
+  panelRoot().querySelector('li')!.click()
+  await vi.waitFor(() => expect(fills()).toHaveLength(1))
 })

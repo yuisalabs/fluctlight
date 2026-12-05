@@ -16,8 +16,18 @@ const manifest = (): Plugin => ({
   },
 })
 
+// The chip is registered as a classic script, so a shared chunk (an import) would break it silently.
+const classicContent = (): Plugin => ({
+  name: 'classic-content-script',
+  generateBundle(_, bundle) {
+    const c = bundle['content.js']
+    if (c?.type === 'chunk' && (c.imports.length || c.dynamicImports.length || c.exports.length))
+      this.error('content.js must be self-contained: no imports, dynamic imports or exports')
+  },
+})
+
 export default defineConfig({
-  plugins: [solid(), manifest()],
+  plugins: [solid(), manifest(), classicContent()],
   base: '',
   build: {
     outDir: `dist-${target}`,
