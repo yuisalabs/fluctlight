@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-// The SVG uses gradients and blur filters, so a real browser rasterizes it.
+// A real browser rasterizes the SVG so the PNGs match it exactly.
 // shortcut: needs a local Chrome/Edge (set CHROME to its path), switch to @resvg/resvg-js for CI.
 const chrome = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
-const svg = pathToFileURL(resolve('public/icons/fluctlight-app-icon.svg')).href
+const svg = pathToFileURL(resolve('public/icons/fluctlight-app-icon-full-circle.svg')).href
 const dir = mkdtempSync(join(tmpdir(), 'icons-'))
 
 try {

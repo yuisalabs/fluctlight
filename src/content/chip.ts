@@ -31,7 +31,8 @@ const CSS = `
 *{box-sizing:border-box;font:13px/1.4 system-ui,sans-serif}
 button{cursor:pointer}
 :focus-visible{outline:2px solid Highlight;outline-offset:-2px}
-.chip{width:${SIZE}px;height:${SIZE}px;padding:0;border:0;border-radius:4px;background:Highlight;color:HighlightText;font-weight:700;font-size:12px}
+.chip{width:${SIZE}px;height:${SIZE}px;padding:0;border:0;border-radius:50%;background:none;display:grid}
+.chip svg{width:100%;height:100%}
 .panel{background:Canvas;color:CanvasText;border:1px solid GrayText;border-radius:8px;box-shadow:0 4px 16px #0004;overflow:hidden}
 .alert{margin:0;padding:8px 10px;background:Mark;color:MarkText}
 .note{margin:0;padding:8px 10px}
@@ -52,6 +53,22 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
   e.append(...kids)
   return e
+}
+
+// Same shape as public/icons/fluctlight-app-icon-full-circle.svg, built as DOM so page CSP cannot block it.
+const logo = () => {
+  const svg = (tag: string, attrs: Record<string, string>, ...kids: Element[]) => {
+    const e = document.createElementNS('http://www.w3.org/2000/svg', tag)
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v)
+    e.append(...kids)
+    return e
+  }
+  return svg('svg', { viewBox: '0 0 512 512', 'aria-hidden': 'true' },
+    svg('mask', { id: 'cut' },
+      svg('rect', { width: '512', height: '512', fill: '#fff' }),
+      svg('circle', { cx: '256', cy: '200', r: '58', fill: '#000' }),
+      svg('path', { d: 'M228 232 L284 232 L306 340 Q310 366 284 366 L228 366 Q202 366 206 340 Z', fill: '#000' })),
+    svg('circle', { cx: '256', cy: '256', r: '256', fill: '#4FC3F0', mask: 'url(#cut)' }))
 }
 
 const label = (a: ChipAccount) => a.issuer || a.name
@@ -314,7 +331,7 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
 
   function make(target: Target): Chip {
     const { host, root } = shadowHost()
-    const button = el('button', { class: 'chip', type: 'button', tabindex: '-1', 'aria-label': t('chipLabel'), 'aria-haspopup': 'listbox', 'aria-expanded': 'false' }, 'x')
+    const button = el('button', { class: 'chip', type: 'button', tabindex: '-1', 'aria-label': t('chipLabel'), 'aria-haspopup': 'listbox', 'aria-expanded': 'false' }, logo())
     root.append(button)
     const c: Chip = { target, host, button, field: target.inputs[0] }
     button.addEventListener('mousedown', (e) => e.preventDefault())

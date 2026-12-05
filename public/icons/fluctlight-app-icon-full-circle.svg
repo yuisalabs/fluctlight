@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Fluctlight icon">
+  <defs>
+    <mask id="cut">
+      <rect width="512" height="512" fill="#fff"/>
+      <circle cx="256" cy="200" r="58" fill="#000"/>
+      <path d="M228 232 L284 232 L306 340 Q310 366 284 366 L228 366 Q202 366 206 340 Z" fill="#000"/>
+    </mask>
+  </defs>
+  <circle cx="256" cy="256" r="256" fill="#4FC3F0" mask="url(#cut)"/>
+</svg>
