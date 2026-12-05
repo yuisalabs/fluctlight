@@ -12,6 +12,7 @@ import './encrypted'
 import './freeotp2'
 import './ext-encrypted'
 import './browser-ext'
+import '../backup/encrypted'
 
 export type { ImportFailure } from './registry'
 export { FileFailure, registerReader, type Reader, type ImportFile, type Entry, type AskPassword } from './registry'
