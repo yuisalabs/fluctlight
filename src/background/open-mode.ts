@@ -1,18 +1,14 @@
 import { getSettings, normalizeSettings, type Settings } from '../settings'
-import { UI_PAGE, isFirefox } from './platform'
+import { UI_PAGE, hasPanel, isFirefox, sidebar } from './platform'
 
 type OpenMode = Settings['openMode']
 type Bounds = { left?: number; top?: number; width?: number; height?: number }
-type Sidebar = { open: () => Promise<void> }
 
 const WINDOW_SIZE = { width: 400, height: 640 }
 
 let mode: OpenMode | undefined
 let opening: Promise<void> | null = null
 
-const sidebar = (): Sidebar | undefined =>
-  ((globalThis as { browser?: { sidebarAction?: Sidebar } }).browser ?? (chrome as unknown as { sidebarAction?: Sidebar })).sidebarAction
-const hasPanel = () => !!chrome.sidePanel || !!sidebar()
 
 function stored(): OpenMode | undefined {
   try {
@@ -65,7 +61,7 @@ export async function openConfirmWindow(parkId: string): Promise<void> {
   await chrome.windows.create({ url: chrome.runtime.getURL(`${UI_PAGE}?view=confirm#confirm-chip/${parkId}`), type: 'popup', focused: true, width: 400, height: 320 })
 }
 
-export const TASKS = ['image', 'camera', 'import'] as const
+export const TASKS = ['image', 'camera', 'import', 'backup'] as const
 export type Task = (typeof TASKS)[number]
 type TaskWindow = { windowId: number; tabId: number; task: Task }
 

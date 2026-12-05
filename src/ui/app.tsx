@@ -6,11 +6,13 @@ import { t } from './i18n'
 import { Alert } from './parts'
 import { confirmParkId, resolve, type Flow, type ViewKind } from './router'
 import { Add, type AddOption } from './screens/add'
+import { Backup } from './screens/backup'
 import { ConfirmChip } from './screens/confirm'
 import { Edit } from './screens/edit'
 import { List, type Page } from './screens/list'
 import { Forgot, NewPassword } from './screens/recover'
 import { RecoveryStep } from './screens/recovery-step'
+import { Settings } from './screens/settings'
 import { ChipStep, Setup } from './screens/setup'
 import { Trash } from './screens/trash'
 import { Unlock } from './screens/unlock'
@@ -20,8 +22,9 @@ const TASK_OPTIONS: AddOption[] = ['image', 'camera', 'import']
 
 // The task window opens straight on the option the popup handed over.
 function firstPage(kind: ViewKind): Page {
-  const task = new URL(location.href).searchParams.get('task') as AddOption | null
-  return kind === 'task' && task && TASK_OPTIONS.includes(task) ? { name: 'add', option: task } : { name: 'list' }
+  const task = new URL(location.href).searchParams.get('task')
+  if (kind === 'task' && task === 'backup') return { name: 'backup' }
+  return kind === 'task' && task && TASK_OPTIONS.includes(task as AddOption) ? { name: 'add', option: task as AddOption } : { name: 'list' }
 }
 
 export function App(props: { kind: ViewKind }) {
@@ -114,20 +117,12 @@ export function App(props: { kind: ViewKind }) {
             <Trash back={() => setPage({ name: 'settings' })} />
           </Match>
           <Match when={unlocked() && page().name === 'settings'}>
-            <section class="screen">
-              <header class="bar">
-                <button type="button" onClick={toList}>
-                  {t('common.back')}
-                </button>
-                <h1>{t('settings.title')}</h1>
-              </header>
-              <button type="button" onClick={() => setPage({ name: 'trash' })}>
-                {t('settings.trash')}
-              </button>
-              <button type="button" onClick={() => send({ t: 'lock' }).catch(() => {})}>
-                {t('settings.lock')}
-              </button>
-            </section>
+            <Show when={state()}>
+              {(st) => <Settings back={toList} go={setPage} timing={st().lockTiming} hasRecoveryCode={st().hasRecoveryCode} />}
+            </Show>
+          </Match>
+          <Match when={unlocked() && page().name === 'backup'}>
+            <Backup back={() => setPage({ name: 'settings' })} go={setPage} />
           </Match>
           <Match when={unlocked() && addOption()}>{(opt) => <Add back={toList} option={opt().option} />}</Match>
           <Match when={unlocked() && state()}>{(s) => <List hasRecoveryCode={s().hasRecoveryCode} go={setPage} />}</Match>

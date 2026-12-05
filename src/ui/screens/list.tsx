@@ -16,7 +16,7 @@ import { useView } from '../view'
 import type { AddOption } from './add'
 import { Row } from './row'
 
-export type Page = { name: 'list' } | { name: 'edit'; id: string } | { name: 'trash' } | { name: 'settings' } | { name: 'add'; option?: AddOption }
+export type Page = { name: 'list' } | { name: 'edit'; id: string } | { name: 'trash' } | { name: 'settings' } | { name: 'backup' } | { name: 'add'; option?: AddOption }
 
 type Tab = { tabId: number; windowId: number; url: string | null }
 type Notice = { text: string; alert: boolean; action?: { label: string; run: () => void } }
