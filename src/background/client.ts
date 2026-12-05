@@ -22,7 +22,10 @@ export function connectView(onEvent: (e: ViewEvent) => void): { activity: () => 
   const open = (name: string) => {
     port = chrome.runtime.connect({ name })
     port.onMessage.addListener((m) => onEvent(m as ViewEvent))
-    port.onDisconnect.addListener(() => open(VIEW_RECONNECT))
+    // An invalidated context (extension reloaded or removed) clears runtime.id; reconnecting would throw forever.
+    port.onDisconnect.addListener(() => {
+      if (chrome.runtime?.id) open(VIEW_RECONNECT)
+    })
   }
   open(VIEW)
   let last = -Infinity
@@ -30,7 +33,11 @@ export function connectView(onEvent: (e: ViewEvent) => void): { activity: () => 
   const report = () => {
     pending = undefined
     last = Date.now()
-    port.postMessage({ t: 'activity' })
+    try {
+      port.postMessage({ t: 'activity' })
+    } catch {
+      // The port stays dead once the extension context is invalidated.
+    }
   }
   return {
     activity() {

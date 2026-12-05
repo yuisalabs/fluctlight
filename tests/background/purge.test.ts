@@ -41,3 +41,16 @@ it('deletes accounts trashed 30 days ago and skips quietly while locked', async 
   await fake.fireAlarm(PURGE_ALARM)
   expect((await readAccounts()).map((a) => a.id)).toEqual(['new', 'live'])
 })
+
+it('re-arms a missing purge alarm when the worker starts', async () => {
+  fake.alarms.clear()
+  installTrashPurge()
+  await new Promise((r) => setTimeout(r, 0))
+  expect(fake.alarms.get(PURGE_ALARM)).toMatchObject({ periodInMinutes: 360 })
+})
+
+it('a purge that finds the vault locked is skipped without error', async () => {
+  await fake.startup()
+  await lock()
+  await expect(fake.fireAlarm(PURGE_ALARM)).resolves.toBeUndefined()
+})

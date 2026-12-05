@@ -58,6 +58,6 @@ export const setSettings = (patch: Partial<Settings>): Promise<Settings> =>
 
 export function installSettings(): void {
   chrome.permissions.onRemoved.addListener((p) => {
-    if (p.permissions?.includes('clipboardRead')) void setSettings({ clipboardClear: false })
+    if (p.permissions?.includes('clipboardRead')) setSettings({ clipboardClear: false }).catch(() => {})
   })
 }

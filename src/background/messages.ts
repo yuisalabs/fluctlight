@@ -6,7 +6,7 @@ import type { Account, AccountDraft, OtpKind } from '../otp/account'
 import { getSettings, setSettings, type Settings } from '../settings'
 import { getLockTiming, setLockTiming, type LockTiming } from '../vault/autolock'
 import { unlock, unlockWithRecovery } from '../vault/lock'
-import { issueOneTimeKey, isLocked, lock } from '../vault/session'
+import { LockedError, issueOneTimeKey, isLocked, lock } from '../vault/session'
 import {
   changePassword,
   commitRecoveryCode,
@@ -129,7 +129,7 @@ const handlers: { [K in Request['t']]: (m: Msg) => Promise<Replies[K]> } = {
     const id = text(m.id)
     return done(
       updateAccounts((list) =>
-        existing(list, id).map((a) => (a.id === id && a.kind === 'hotp' ? { ...a, counter: (a.counter ?? 0) + 1, updatedAt: Date.now() } : a)),
+        existing(list, id).map((a) => (a.id === id ? { ...need<Account>(a.kind === 'hotp', a), counter: (a.counter ?? 0) + 1, updatedAt: Date.now() } : a)),
       ),
     )
   },
@@ -159,7 +159,10 @@ const handlers: { [K in Request['t']]: (m: Msg) => Promise<Replies[K]> } = {
   'record-copy': async (m) => {
     const [id, url] = [text(m.accountId), text(m.url)]
     await recordUse(id, url, 'copy')
-    return done(markUsed(id))
+    await markUsed(id).catch((e) => {
+      if (!(e instanceof LockedError)) throw e
+    })
+    return null
   },
   trust: (m) => done(trustSite(text(m.accountId), text(m.url))),
 }
@@ -170,17 +173,21 @@ export const isExtensionPage = (sender: chrome.runtime.MessageSender): boolean =
 // Anything not from this extension's own pages gets no reply at all.
 export async function handleRequest(msg: unknown, sender: chrome.runtime.MessageSender): Promise<Response | undefined> {
   if (!isExtensionPage(sender)) return undefined
-  if (!isObject(msg) || typeof msg.t !== 'string' || !Object.hasOwn(handlers, msg.t)) return { ok: false, error: 'bad-request' }
+  if (!known(msg)) return { ok: false, error: 'bad-request' }
   try {
-    return { ok: true, value: await handlers[msg.t as Request['t']](msg) }
+    return { ok: true, value: await handlers[msg.t](msg) }
   } catch (e) {
     return { ok: false, error: e instanceof BadRequest ? 'bad-request' : e instanceof Error ? e.name : 'Error' }
   }
 }
 
+const known = (msg: unknown): msg is Msg & { t: Request['t'] } =>
+  isObject(msg) && typeof msg.t === 'string' && Object.hasOwn(handlers, msg.t)
+
+// Unknown types get no reply so the offscreen document and other listeners can answer them.
 export function installRouter(): void {
   chrome.runtime.onMessage.addListener((msg, sender, reply) => {
-    if (!isExtensionPage(sender)) return false
+    if (!isExtensionPage(sender) || !known(msg)) return false
     void handleRequest(msg, sender).then(reply)
     return true
   })

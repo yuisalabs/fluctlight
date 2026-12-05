@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { CONTENT_SENDER, PAGE_SENDER, installChromeFake } from '../support/chrome-fake'
 import { PASSWORD } from '../support/vault'
-import { installRouter } from '../../src/background/messages'
+import { handleRequest, installRouter } from '../../src/background/messages'
 import { lockOnClose } from '../../src/vault/session'
 import { setupVault } from '../../src/vault/store'
 
@@ -31,8 +31,8 @@ it('content scripts get no reply for vault and account operations', async () => 
 })
 
 it('rejects unknown and malformed requests', async () => {
-  expect(await page({ t: 'nope' })).toEqual({ ok: false, error: 'bad-request' })
-  expect(await page('accounts')).toEqual({ ok: false, error: 'bad-request' })
+  expect(await handleRequest({ t: 'nope' }, PAGE_SENDER)).toEqual({ ok: false, error: 'bad-request' })
+  expect(await handleRequest('accounts', PAGE_SENDER)).toEqual({ ok: false, error: 'bad-request' })
   expect(await page({ t: 'setup' })).toEqual({ ok: false, error: 'bad-request' })
   expect(await page({ t: 'trash', ids: 'x' })).toEqual({ ok: false, error: 'bad-request' })
   expect(await page({ t: 'edit', id: 'x', patch: { secret: 'AAAA' } })).toEqual({ ok: false, error: 'bad-request' })
@@ -117,4 +117,32 @@ it('the view client unwraps replies and throws the error name', async () => {
   const { send } = await import('../../src/background/client')
   expect(await send({ t: 'state' })).toMatchObject({ hasVault: false })
   await expect(send({ t: 'accounts' })).rejects.toMatchObject({ name: 'LockedError' })
+})
+
+it('leaves unknown message types to other listeners', async () => {
+  chrome.runtime.onMessage.addListener((msg, _s, reply) => {
+    if ((msg as { t?: string }).t === 'offscreen-thing') {
+      reply('handled elsewhere')
+      return true
+    }
+    return false
+  })
+  expect(await page({ t: 'offscreen-thing' })).toBe('handled elsewhere')
+  expect(await page({ t: 'nope' })).toBeUndefined()
+})
+
+it('record-copy still records the copy when the vault locked', async () => {
+  await page({ t: 'setup', password: PASSWORD })
+  await page({ t: 'add', drafts: [DRAFT] })
+  const [{ id }] = await accounts()
+  await page({ t: 'lock' })
+  expect(await page({ t: 'record-copy', accountId: id, url: 'https://example.com/' })).toEqual({ ok: true, value: null })
+  expect(fake.session.get('usage')).toMatchObject({ 'example.com': { copies: { [id]: 1 } } })
+})
+
+it('next-counter refuses accounts that are not HOTP', async () => {
+  await page({ t: 'setup', password: PASSWORD })
+  await page({ t: 'add', drafts: [DRAFT] })
+  const [{ id }] = await accounts()
+  expect(await page({ t: 'next-counter', id })).toEqual({ ok: false, error: 'bad-request' })
 })

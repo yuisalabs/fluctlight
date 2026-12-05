@@ -24,9 +24,12 @@ async function opened(fresh: boolean): Promise<void> {
   if (fresh) await recordActivity(Date.now())
 }
 
-async function lastClosed(): Promise<void> {
-  await recordActivity(Date.now())
-  if ((await getLockTiming()) === 'on-close') await lockOnClose()
+const ignore = () => {}
+
+// A view may reopen while this runs, so the open-view count is checked again right before locking.
+async function lastClosed(views: Set<chrome.runtime.Port>): Promise<void> {
+  await recordActivity(Date.now()).catch(ignore)
+  if ((await getLockTiming()) === 'on-close' && !views.size) await lockOnClose()
 }
 
 export function installViewPorts(): void {
@@ -35,13 +38,13 @@ export function installViewPorts(): void {
     if (port.name !== VIEW && port.name !== VIEW_RECONNECT) return
     if (!port.sender || !isExtensionPage(port.sender)) return port.disconnect()
     views.add(port)
-    void opened(port.name === VIEW)
+    opened(port.name === VIEW).catch(ignore)
     port.onMessage.addListener((m) => {
-      if (isObject(m) && m.t === 'activity') void recordActivity(Date.now())
+      if (isObject(m) && m.t === 'activity') recordActivity(Date.now()).catch(ignore)
     })
     port.onDisconnect.addListener(() => {
       views.delete(port)
-      if (!views.size) void lastClosed()
+      if (!views.size) lastClosed(views).catch(ignore)
     })
   })
   chrome.storage.onChanged.addListener((changes, area) => {

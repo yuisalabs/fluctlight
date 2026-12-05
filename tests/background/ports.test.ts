@@ -143,3 +143,46 @@ it('the view client reconnects as a reconnect after the worker drops the port', 
   expect(names).toEqual(['view', 'view-reconnect'])
   expect(events).toEqual([{ t: 'changed', what: 'vault' }])
 })
+
+it('on-close still locks when recording the closing activity fails', async () => {
+  await setLockTiming('on-close')
+  const a = fake.connect('view', PAGE_SENDER)
+  await settle()
+  vi.spyOn(chrome.storage.session, 'set').mockRejectedValueOnce(new Error('quota'))
+  a.disconnect()
+  await settle()
+  expect(await isLocked()).toBe(true)
+})
+
+it('on-close does not lock when a view reopened while the close was handled', async () => {
+  await setLockTiming('on-close')
+  const a = fake.connect('view', PAGE_SENDER)
+  await settle()
+  a.disconnect()
+  fake.connect('view', PAGE_SENDER)
+  await settle()
+  expect(await isLocked()).toBe(false)
+})
+
+it('a failing activity write does not surface as an unhandled rejection', async () => {
+  const a = fake.connect('view', PAGE_SENDER)
+  await settle()
+  vi.spyOn(chrome.storage.session, 'set').mockRejectedValue(new Error('quota'))
+  a.postMessage({ t: 'activity' })
+  await settle()
+  vi.restoreAllMocks()
+})
+
+it('the view client stops reconnecting once the extension context is gone', async () => {
+  const names: string[] = []
+  const ports: chrome.runtime.Port[] = []
+  chrome.runtime.onConnect.addListener((p) => {
+    names.push(p.name)
+    ports.push(p)
+  })
+  const view = connectView(() => {})
+  ;(chrome.runtime as { id?: string }).id = undefined
+  ports.at(-1)!.disconnect()
+  expect(names).toEqual(['view'])
+  expect(() => view.activity()).not.toThrow()
+})
