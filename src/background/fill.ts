@@ -1,4 +1,4 @@
-import type { Account } from '../otp/account'
+import { periodOf, type Account } from '../otp/account'
 import { generateCode } from '../otp/codes'
 import { getSettings } from '../settings'
 import { covers, hostOf } from '../sites/domain'
@@ -98,7 +98,6 @@ async function pin(t: FillTarget, source: FillSource, digits: number | undefined
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const periodOf = (a: Account) => (a.kind === 'steam' || a.kind === 'battle' ? 30 : a.period)
 
 // HOTP: the counter is saved first, then that counter's code is used. TOTP: wait for the next code when 2 s or less remain.
 // HOTP codes do not expire, so they carry no expiry (executeScript serializes arguments as JSON, where Infinity becomes null).

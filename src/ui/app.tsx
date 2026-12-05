@@ -1,25 +1,25 @@
-import { Match, Switch, createContext, createEffect, createMemo, createSignal, onCleanup, useContext } from 'solid-js'
+import { Match, Show, Switch, createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
 import { createStore } from 'solid-js/store'
 import { connectView, send } from '../background/client'
-import type { ViewEvent, ViewState } from '../background/protocol'
+import type { ViewState } from '../background/protocol'
 import { t } from './i18n'
 import { Alert } from './parts'
-import { resolve, type Flow, type ViewKind } from './router'
+import { confirmParkId, resolve, type Flow, type ViewKind } from './router'
+import { ConfirmChip } from './screens/confirm'
+import { Edit } from './screens/edit'
+import { List, type Page } from './screens/list'
 import { Forgot, NewPassword } from './screens/recover'
 import { RecoveryStep } from './screens/recovery-step'
 import { ChipStep, Setup } from './screens/setup'
+import { Trash } from './screens/trash'
 import { Unlock } from './screens/unlock'
-
-type Changes = Record<ViewEvent['what'], number>
-const ViewContext = createContext<{ kind: ViewKind; changes: Changes }>()
-
-// Later screens re-fetch their data by tracking the counter for what they show.
-export const useView = () => useContext(ViewContext)!
+import { ViewContext, type Changes } from './view'
 
 export function App(props: { kind: ViewKind }) {
   const [state, setState] = createSignal<ViewState | null>(null)
   const [failed, setFailed] = createSignal(false)
   const [flow, setFlow] = createSignal<Flow>(null)
+  const [page, setPage] = createSignal<Page>({ name: 'list' })
   const [changes, setChanges] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0 })
 
   // Replies can arrive out of order when changes come in quick succession; only the newest request counts.
@@ -48,17 +48,33 @@ export function App(props: { kind: ViewKind }) {
   const route = createMemo(() => resolve(state(), flow()))
   createEffect(() => route().flow !== flow() && setFlow(route().flow))
   const screen = () => route().screen
+  const unlocked = () => screen() === 'list'
+  const editId = () => {
+    const p = page()
+    return p.name === 'edit' ? p.id : null
+  }
+  const toList = () => setPage({ name: 'list' })
+  const Retry = () => (
+    <button type="button" onClick={refresh}>
+      {t('app.retry')}
+    </button>
+  )
 
   return (
     <ViewContext.Provider value={{ kind: props.kind, changes }}>
       <main>
+        <Show when={failed() && state()}>
+          <div class="banner">
+            <Alert text={t('app.refreshFailed')} />
+            <Retry />
+          </div>
+        </Show>
         <Switch>
-          <Match when={failed()}>
+          {/* Once a state is known, a failed refresh keeps the current screen and only shows the banner above. */}
+          <Match when={failed() && !state()}>
             <section class="screen">
               <Alert text={t('app.loadError')} />
-              <button type="button" onClick={refresh}>
-                {t('app.retry')}
-              </button>
+              <Retry />
             </section>
           </Match>
           <Match when={screen() === 'setup'}>
@@ -77,14 +93,41 @@ export function App(props: { kind: ViewKind }) {
           <Match when={screen() === 'new-password'}>
             <NewPassword setFlow={setFlow} />
           </Match>
-          <Match when={screen() === 'list'}>
+          <Match when={unlocked() && props.kind === 'confirm'}>
+            <ConfirmChip parkId={confirmParkId(location.hash)} />
+          </Match>
+          <Match when={unlocked() && editId()}>{(id) => <Edit id={id()} back={toList} />}</Match>
+          <Match when={unlocked() && page().name === 'trash'}>
+            <Trash back={() => setPage({ name: 'settings' })} />
+          </Match>
+          <Match when={unlocked() && page().name === 'settings'}>
             <section class="screen">
-              <p>{t('list.unlocked')}</p>
+              <header class="bar">
+                <button type="button" onClick={toList}>
+                  {t('common.back')}
+                </button>
+                <h1>{t('settings.title')}</h1>
+              </header>
+              <button type="button" onClick={() => setPage({ name: 'trash' })}>
+                {t('settings.trash')}
+              </button>
               <button type="button" onClick={() => send({ t: 'lock' }).catch(() => {})}>
-                {t('list.lock')}
+                {t('settings.lock')}
               </button>
             </section>
           </Match>
+          <Match when={unlocked() && page().name === 'add'}>
+            <section class="screen">
+              <header class="bar">
+                <button type="button" onClick={toList}>
+                  {t('common.back')}
+                </button>
+                <h1>{t('add.title')}</h1>
+              </header>
+              <p>{t('add.soon')}</p>
+            </section>
+          </Match>
+          <Match when={unlocked() && state()}>{(s) => <List hasRecoveryCode={s().hasRecoveryCode} go={setPage} />}</Match>
         </Switch>
       </main>
     </ViewContext.Provider>

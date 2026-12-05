@@ -14,6 +14,9 @@ export function Field(props: {
   describedBy?: string
   autofocus?: boolean
   mono?: boolean
+  list?: string
+  placeholder?: string
+  onKeyDown?: (e: KeyboardEvent) => void
 }) {
   const id = createUniqueId()
   return (
@@ -31,6 +34,9 @@ export function Field(props: {
         autocapitalize="off"
         aria-invalid={props.invalid || undefined}
         aria-describedby={props.describedBy}
+        list={props.list}
+        placeholder={props.placeholder}
+        onKeyDown={(e) => props.onKeyDown?.(e)}
       />
     </div>
   )

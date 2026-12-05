@@ -32,3 +32,6 @@ export const FIXED_PARAMS = {
   steam: { hash: 'SHA-1', digits: 6, period: 30 },
   battle: { hash: 'SHA-1', digits: 8, period: 30 },
 } as const
+
+export const periodOf = (a: Pick<Account, 'kind' | 'period'>): number =>
+  a.kind === 'steam' || a.kind === 'battle' ? FIXED_PARAMS[a.kind].period : a.period

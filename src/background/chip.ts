@@ -16,7 +16,8 @@ export type ChipAccount = { id: string; issuer: string; name: string }
 export type ChipList = { locked: true } | { locked: false; matches: ChipAccount[]; others: ChipAccount[] | null }
 export type FillOutcome = 'filled' | 'locked' | 'not-found' | 'lookalike' | 'failed'
 export type ChipFillResult = FillOutcome | 'needs-confirm'
-export type ChipConfirm = { host: string; issuer: string; name: string; topLevel: boolean }
+// tabId and accountId go only to the extension window, which needs them for the remember-site question.
+export type ChipConfirm = { host: string; issuer: string; name: string; topLevel: boolean; tabId: number; accountId: string }
 
 export type ChipReplies = {
   'chip-list': ChipList
@@ -102,7 +103,7 @@ const parkedNow = async (parkId: string): Promise<Parked | undefined> => {
 export async function getChipConfirm(parkId: string): Promise<ChipConfirm | null> {
   const p = await parkedNow(parkId)
   const a = p && (await liveAccounts()).find((x) => x.id === p.accountId)
-  return p && a ? { host: hostOf(p.url) ?? '', issuer: a.issuer, name: a.name, topLevel: p.frameId === 0 } : null
+  return p && a ? { host: hostOf(p.url) ?? '', issuer: a.issuer, name: a.name, topLevel: p.frameId === 0, tabId: p.tabId, accountId: a.id } : null
 }
 
 export const cancelChipFill = (parkId: string): Promise<null> =>

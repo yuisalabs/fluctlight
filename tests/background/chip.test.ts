@@ -108,7 +108,7 @@ it('an unbound account is parked and an extension window opens; nothing is fille
   expect(fake.created.windows[0].url).toContain(`#confirm-chip/${id}`)
   expect(await fake.send({ t: 'get-chip-confirm', parkId: id }, PAGE_SENDER)).toEqual({
     ok: true,
-    value: { host: 'examp1e.com', issuer: 'Zeta', name: 'loose@example.com', topLevel: true },
+    value: { host: 'examp1e.com', issuer: 'Zeta', name: 'loose@example.com', topLevel: true, tabId: expect.any(Number), accountId: expect.any(String) },
   })
 })
 
