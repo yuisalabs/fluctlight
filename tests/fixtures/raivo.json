@@ -1,0 +1,54 @@
+[
+  {
+    "issuer": "Example",
+    "account": "alice@example.com",
+    "secret": "JBSWY3DPEHPK3PXP",
+    "algorithm": "SHA1",
+    "digits": "6",
+    "kind": "TOTP",
+    "timer": "30",
+    "pinned": "true",
+    "counter": "0",
+    "iconType": "",
+    "iconValue": ""
+  },
+  {
+    "issuer": "Bank",
+    "account": "bob",
+    "secret": "GEZDGNBVGY3TQOJQ",
+    "algorithm": "SHA256",
+    "digits": "8",
+    "kind": "HOTP",
+    "timer": "30",
+    "pinned": "false",
+    "counter": "3",
+    "iconType": "",
+    "iconValue": ""
+  },
+  {
+    "issuer": "Old",
+    "account": "md5",
+    "secret": "JBSWY3DPEHPK3PXP",
+    "algorithm": "MD5",
+    "digits": "6",
+    "kind": "TOTP",
+    "timer": "30",
+    "pinned": "false",
+    "counter": "0",
+    "iconType": "",
+    "iconValue": ""
+  },
+  {
+    "issuer": "Slow",
+    "account": "carol",
+    "secret": "MFRGGZDFMZTWQ2LK",
+    "algorithm": "SHA1",
+    "digits": "6",
+    "kind": "TOTP",
+    "timer": "60",
+    "pinned": "false",
+    "counter": "0",
+    "iconType": "",
+    "iconValue": ""
+  }
+]

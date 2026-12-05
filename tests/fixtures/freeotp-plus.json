@@ -1,0 +1,138 @@
+{
+  "tokens": [
+    {
+      "algo": "SHA1",
+      "counter": 0,
+      "digits": 6,
+      "imageAlt": null,
+      "issuerAlt": null,
+      "labelAlt": null,
+      "period": 30,
+      "type": "TOTP",
+      "issuerExt": "Late",
+      "issuerInt": "Late",
+      "label": "carol",
+      "secret": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106
+      ]
+    },
+    {
+      "algo": "SHA256",
+      "counter": 4,
+      "digits": 8,
+      "imageAlt": null,
+      "issuerAlt": "My Bank",
+      "labelAlt": null,
+      "period": 30,
+      "type": "HOTP",
+      "issuerExt": "Bank",
+      "issuerInt": "Bank",
+      "label": "bob",
+      "secret": [
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        48
+      ]
+    },
+    {
+      "algo": "SHA1",
+      "counter": 0,
+      "digits": 6,
+      "imageAlt": null,
+      "issuerAlt": null,
+      "labelAlt": null,
+      "period": 30,
+      "type": "TOTP",
+      "issuerExt": "Example",
+      "issuerInt": "Example",
+      "label": "alice@example.com",
+      "secret": [
+        72,
+        101,
+        108,
+        108,
+        111,
+        33,
+        -34,
+        -83,
+        -66,
+        -17
+      ],
+      "categories": [
+        "Personal"
+      ]
+    },
+    {
+      "algo": "SHA1",
+      "counter": 0,
+      "digits": 5,
+      "imageAlt": null,
+      "issuerAlt": null,
+      "labelAlt": null,
+      "period": 30,
+      "type": "TOTP",
+      "issuerExt": "Steam",
+      "issuerInt": "Steam",
+      "label": "gabe",
+      "secret": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106
+      ]
+    },
+    {
+      "algo": "MD5",
+      "counter": 0,
+      "digits": 6,
+      "imageAlt": null,
+      "issuerAlt": null,
+      "labelAlt": null,
+      "period": 30,
+      "type": "TOTP",
+      "issuerExt": "Odd",
+      "issuerInt": "Odd",
+      "label": "sha3",
+      "secret": [
+        72,
+        101,
+        108,
+        108,
+        111,
+        33,
+        -34,
+        -83,
+        -66,
+        -17
+      ]
+    }
+  ],
+  "tokenOrder": [
+    "Example:alice@example.com",
+    "Steam:gabe",
+    "Bank:bob",
+    "Odd:sha3"
+  ]
+}

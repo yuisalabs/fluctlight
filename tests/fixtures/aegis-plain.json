@@ -9,7 +9,7 @@
     "entries": [
       {
         "type": "totp",
-        "uuid": "1ea6230e-2548-4c05-a6c8-2b5cae58e38c",
+        "uuid": "00000000-0000-4000-8000-000000000001",
         "name": "alice@example.com",
         "issuer": "Example",
         "note": "work login",
@@ -28,7 +28,7 @@
       },
       {
         "type": "hotp",
-        "uuid": "9099de52-a574-422b-8cbc-8a59c85fa063",
+        "uuid": "00000000-0000-4000-8000-000000000002",
         "name": "bob",
         "issuer": "Bank",
         "note": "",
@@ -44,7 +44,7 @@
       },
       {
         "type": "steam",
-        "uuid": "2f16c2fb-a3c0-4b52-9180-0a2ec41f4f25",
+        "uuid": "00000000-0000-4000-8000-000000000003",
         "name": "gabe",
         "issuer": "Steam",
         "note": "",
@@ -60,7 +60,7 @@
       },
       {
         "type": "yandex",
-        "uuid": "83187d6f-4054-4a80-9f43-bdcba2a534e0",
+        "uuid": "00000000-0000-4000-8000-000000000004",
         "name": "ivan",
         "issuer": "Yandex",
         "note": "",
@@ -77,7 +77,7 @@
       },
       {
         "type": "totp",
-        "uuid": "f056681c-0d39-4014-96c0-36ee1734797d",
+        "uuid": "00000000-0000-4000-8000-000000000005",
         "name": "long",
         "issuer": "Digits",
         "note": "",
@@ -93,7 +93,7 @@
       },
       {
         "type": "totp",
-        "uuid": "1b4287cf-e638-4033-b16c-10a56d090dc2",
+        "uuid": "00000000-0000-4000-8000-000000000006",
         "name": "carol",
         "issuer": "Last",
         "note": "",

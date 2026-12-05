@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Example",
+    "otpauth": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&issuer=Example"
+  },
+  {
+    "name": "Nameless",
+    "otpauth": "otpauth://totp/?secret=GEZDGNBVGY3TQOJQ"
+  },
+  {
+    "name": "Bad",
+    "otpauth": "otpauth://totp/Bad?secret=%%%"
+  }
+]

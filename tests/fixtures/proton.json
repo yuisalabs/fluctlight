@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "entry-7",
+      "content": {
+        "uri": "otpauth://totp/Example:alice@example.com?secret=JBSWY3DPEHPK3PXP&issuer=Example&algorithm=SHA1&digits=6&period=30",
+        "entry_type": "Totp",
+        "name": "alice@example.com"
+      },
+      "note": "work account"
+    },
+    {
+      "id": "entry-8",
+      "content": {
+        "uri": "steam://MFRGGZDFMZTWQ2LK",
+        "entry_type": "Steam",
+        "name": "gabe"
+      },
+      "note": null
+    },
+    {
+      "id": "entry-9",
+      "content": {
+        "uri": "otpauth://totp/?secret=GEZDGNBVGY3TQOJQ",
+        "entry_type": "Totp",
+        "name": "Nameless"
+      },
+      "note": null
+    },
+    {
+      "id": "entry-10",
+      "content": {
+        "uri": "otpauth://totp/Bad?secret=%%%",
+        "entry_type": "Totp",
+        "name": "Bad"
+      },
+      "note": null
+    }
+  ]
+}

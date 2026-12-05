@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="Late:carol">{&quot;algo&quot;:&quot;SHA1&quot;,&quot;counter&quot;:0,&quot;digits&quot;:6,&quot;imageAlt&quot;:null,&quot;issuerAlt&quot;:null,&quot;labelAlt&quot;:null,&quot;period&quot;:30,&quot;type&quot;:&quot;TOTP&quot;,&quot;issuerExt&quot;:&quot;Late&quot;,&quot;issuerInt&quot;:&quot;Late&quot;,&quot;label&quot;:&quot;carol&quot;,&quot;secret&quot;:[97,98,99,100,101,102,103,104,105,106]}</string>
+    <string name="Example:alice@example.com">{&quot;algo&quot;:&quot;SHA1&quot;,&quot;counter&quot;:0,&quot;digits&quot;:6,&quot;imageAlt&quot;:null,&quot;issuerAlt&quot;:null,&quot;labelAlt&quot;:null,&quot;period&quot;:30,&quot;type&quot;:&quot;TOTP&quot;,&quot;issuerExt&quot;:&quot;Example&quot;,&quot;issuerInt&quot;:&quot;Example&quot;,&quot;label&quot;:&quot;alice@example.com&quot;,&quot;secret&quot;:[72,101,108,108,111,33,-34,-83,-66,-17],&quot;categories&quot;:[&quot;Personal&quot;]}</string>
+    <string name="Old:dave">otpauth://totp/Old:dave?secret=GEZDGNBVGY3TQOJQ&amp;issuer=Old&amp;period=45</string>
+    <string name="Bank:bob">{&quot;algo&quot;:&quot;SHA256&quot;,&quot;counter&quot;:4,&quot;digits&quot;:8,&quot;imageAlt&quot;:null,&quot;issuerAlt&quot;:&quot;My Bank&quot;,&quot;labelAlt&quot;:null,&quot;period&quot;:30,&quot;type&quot;:&quot;HOTP&quot;,&quot;issuerExt&quot;:&quot;Bank&quot;,&quot;issuerInt&quot;:&quot;Bank&quot;,&quot;label&quot;:&quot;bob&quot;,&quot;secret&quot;:[49,50,51,52,53,54,55,56,57,48]}</string>
+    <string name="tokenOrder">[&quot;Example:alice@example.com&quot;,&quot;Old:dave&quot;,&quot;Bank:bob&quot;]</string>
+</map>

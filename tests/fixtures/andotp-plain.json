@@ -1,0 +1,67 @@
+[
+  {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "issuer": "Example",
+    "label": "alice@example.com",
+    "digits": 6,
+    "type": "TOTP",
+    "algorithm": "SHA1",
+    "thumbnail": "Default",
+    "last_used": 0,
+    "used_frequency": 0,
+    "period": 30,
+    "tags": [
+      "Work",
+      "Other"
+    ]
+  },
+  {
+    "secret": "GEZDGNBVGY3TQOJQ",
+    "issuer": "Bank",
+    "label": "bob",
+    "digits": 8,
+    "type": "HOTP",
+    "algorithm": "SHA256",
+    "thumbnail": "Default",
+    "last_used": 0,
+    "used_frequency": 0,
+    "counter": 9,
+    "tags": []
+  },
+  {
+    "secret": "MFRGGZDFMZTWQ2LK",
+    "issuer": "Steam",
+    "label": "gabe",
+    "digits": 5,
+    "type": "STEAM",
+    "algorithm": "SHA1",
+    "thumbnail": "Default",
+    "last_used": 0,
+    "used_frequency": 0,
+    "tags": []
+  },
+  {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "issuer": "Moto",
+    "label": "m",
+    "digits": 6,
+    "type": "MOTP",
+    "algorithm": "MD5",
+    "thumbnail": "Default",
+    "last_used": 0,
+    "used_frequency": 0,
+    "tags": []
+  },
+  {
+    "secret": "JBSWY3DPEHPK3PXP",
+    "issuer": "NoCounter",
+    "label": "n",
+    "digits": 6,
+    "type": "HOTP",
+    "algorithm": "SHA1",
+    "thumbnail": "Default",
+    "last_used": 0,
+    "used_frequency": 0,
+    "tags": []
+  }
+]

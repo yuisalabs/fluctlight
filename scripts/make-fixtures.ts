@@ -1,3 +1,4 @@
+import { base32Decode } from '../src/otp/base32'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -106,8 +107,9 @@ json('cxf.json', {
   ],
 })
 
+let seq = 0
 const aegisEntry = (type: string, name: string, issuer: string, info: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
-  type, uuid: crypto.randomUUID(), name, issuer, note: '', icon: null, favorite: false, info, groups: [], ...extra,
+  type, uuid: `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`, name, issuer, note: '', icon: null, favorite: false, info, groups: [], ...extra,
 })
 json('aegis-plain.json', {
   version: 1,
@@ -168,3 +170,76 @@ json('bitwarden-encrypted.json', {
   encKeyValidation_DO_NOT_EDIT: '2.AAAAAAAAAAAAAAAAAAAAAA==|AAAA|AAAA',
   data: '2.AAAAAAAAAAAAAAAAAAAAAA==|AAAA|AAAA',
 })
+
+const signed = (b: Uint8Array) => [...b].map((x) => (x > 127 ? x - 256 : x))
+const freeotpToken = (o: Record<string, unknown>) => ({
+  algo: 'SHA1', counter: 0, digits: 6, imageAlt: null, issuerAlt: null, labelAlt: null, period: 30, type: 'TOTP', ...o,
+})
+const fotpSecret = (s: string) => signed(base32Decode(s))
+const fotpTokens = [
+  freeotpToken({ issuerExt: 'Late', issuerInt: 'Late', label: 'carol', secret: fotpSecret(B32_3) }),
+  freeotpToken({ issuerExt: 'Bank', issuerInt: 'Bank', issuerAlt: 'My Bank', label: 'bob', type: 'HOTP', counter: 4, digits: 8, algo: 'SHA256', secret: fotpSecret(B32_2) }),
+  freeotpToken({ issuerExt: 'Example', issuerInt: 'Example', label: 'alice@example.com', secret: fotpSecret(B32), categories: ['Personal'] }),
+  freeotpToken({ issuerExt: 'Steam', issuerInt: 'Steam', label: 'gabe', digits: 5, secret: fotpSecret(B32_3) }),
+  freeotpToken({ issuerExt: 'Odd', issuerInt: 'Odd', label: 'sha3', algo: 'MD5', secret: fotpSecret(B32) }),
+]
+json('freeotp-plus.json', {
+  tokens: fotpTokens,
+  tokenOrder: ['Example:alice@example.com', 'Steam:gabe', 'Bank:bob', 'Odd:sha3'],
+})
+
+const xmlEscape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const prefs = (values: Record<string, string>) =>
+  `<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n${Object.entries(values)
+    .map(([k, v]) => `    <string name="${xmlEscape(k)}">${xmlEscape(v)}</string>`)
+    .join('\n')}\n</map>\n`
+put(
+  'freeotp1-tokens.xml',
+  prefs({
+    'Late:carol': JSON.stringify(fotpTokens[0]),
+    'Example:alice@example.com': JSON.stringify(fotpTokens[2]),
+    'Old:dave': `otpauth://totp/Old:dave?secret=${B32_2}&issuer=Old&period=45`,
+    'Bank:bob': JSON.stringify(fotpTokens[1]),
+    tokenOrder: JSON.stringify(['Example:alice@example.com', 'Old:dave', 'Bank:bob']),
+  }),
+)
+put('freeotp1-truncated.xml', prefs({ x: '1' }).replace('</map>\n', ''))
+
+json('andotp-plain.json', [
+  { secret: B32, issuer: 'Example', label: 'alice@example.com', digits: 6, type: 'TOTP', algorithm: 'SHA1', thumbnail: 'Default', last_used: 0, used_frequency: 0, period: 30, tags: ['Work', 'Other'] },
+  { secret: B32_2, issuer: 'Bank', label: 'bob', digits: 8, type: 'HOTP', algorithm: 'SHA256', thumbnail: 'Default', last_used: 0, used_frequency: 0, counter: 9, tags: [] },
+  { secret: B32_3, issuer: 'Steam', label: 'gabe', digits: 5, type: 'STEAM', algorithm: 'SHA1', thumbnail: 'Default', last_used: 0, used_frequency: 0, tags: [] },
+  { secret: B32, issuer: 'Moto', label: 'm', digits: 6, type: 'MOTP', algorithm: 'MD5', thumbnail: 'Default', last_used: 0, used_frequency: 0, tags: [] },
+  { secret: B32, issuer: 'NoCounter', label: 'n', digits: 6, type: 'HOTP', algorithm: 'SHA1', thumbnail: 'Default', last_used: 0, used_frequency: 0, tags: [] },
+])
+
+const raivo = (o: Record<string, string>) => ({
+  issuer: '', account: '', secret: B32, algorithm: 'SHA1', digits: '6', kind: 'TOTP', timer: '30', pinned: 'false', counter: '0', iconType: '', iconValue: '', ...o,
+})
+json('raivo.json', [
+  raivo({ issuer: 'Example', account: 'alice@example.com', pinned: 'true' }),
+  raivo({ issuer: 'Bank', account: 'bob', secret: B32_2, algorithm: 'SHA256', digits: '8', kind: 'HOTP', counter: '3' }),
+  raivo({ issuer: 'Old', account: 'md5', algorithm: 'MD5' }),
+  raivo({ issuer: 'Slow', account: 'carol', secret: B32_3, timer: '60' }),
+])
+put('raivo-export.zip', Uint8Array.from([0x50, 0x4b, 0x03, 0x04, ...new Array(26).fill(0), ...new TextEncoder().encode('raivo-otp-export.json'), 1, 2, 3]))
+
+json('authy-dump.json', [
+  { name: 'Example', otpauth: `otpauth://totp/Example:alice?secret=${B32}&issuer=Example` },
+  { name: 'Nameless', otpauth: `otpauth://totp/?secret=${B32_2}` },
+  { name: 'Bad', otpauth: 'otpauth://totp/Bad?secret=%%%' },
+])
+
+const proton = (uri: string, entry_type: string, name: string | null, note: string | null = null) => ({
+  id: `entry-${++seq}`, content: { uri, entry_type, name }, note,
+})
+json('proton.json', {
+  version: 1,
+  entries: [
+    proton(`otpauth://totp/Example:alice@example.com?secret=${B32}&issuer=Example&algorithm=SHA1&digits=6&period=30`, 'Totp', 'alice@example.com', 'work account'),
+    proton(`steam://${B32_3}`, 'Steam', 'gabe'),
+    proton(`otpauth://totp/?secret=${B32_2}`, 'Totp', 'Nameless'),
+    proton('otpauth://totp/Bad?secret=%%%', 'Totp', 'Bad'),
+  ],
+})
+json('proton-encrypted.json', { version: 1, salt: 'AAAAAAAAAAAAAAAAAAAAAA==', content: 'AAAAAAAAAAAAAAAAAAAAAA==' })
