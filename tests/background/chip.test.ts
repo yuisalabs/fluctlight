@@ -1,0 +1,115 @@
+// @vitest-environment-options {"url": "https://examp1e.com/login"}
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { CONTENT_SENDER, PAGE_SENDER, installChromeFake } from '../support/chrome-fake'
+import { PASSWORD, account } from '../support/vault'
+import { installChip } from '../../src/background/chip'
+import { installRouter } from '../../src/background/messages'
+import { lock } from '../../src/vault/session'
+import { readAccounts, setupVault, updateAccounts } from '../../src/vault/store'
+
+vi.mock('../../src/crypto/kdf', async (orig) => ({
+  ...(await orig<typeof import('../../src/crypto/kdf')>()),
+  KDF_DEFAULT: { m: 8, t: 1, p: 1 },
+}))
+vi.mock('../../src/background/clock', () => ({ clockOffset: async () => 0 }))
+
+const URL = 'https://examp1e.com/login'
+const T0 = 1_700_000_005_000
+const SENDER: chrome.runtime.MessageSender = { ...CONTENT_SENDER, url: URL, tab: { id: 7, url: URL, windowId: 1 } as chrome.tabs.Tab }
+let fake: ReturnType<typeof installChromeFake>
+const chip = (msg: unknown, sender = SENDER) => fake.send(msg, sender)
+
+beforeEach(async () => {
+  fake = installChromeFake()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(T0)
+  document.body.innerHTML = '<input name="otp">'
+  document.querySelector('input')!.focus()
+  delete (globalThis as Record<string, unknown>).__xthenticatorPin
+  await setupVault(PASSWORD)
+  await updateAccounts(() => [
+    { ...account('bound'), issuer: 'Examp1e', sites: ['examp1e.com'], note: 'private note', group: 'Work' },
+    { ...account('loose'), issuer: 'Zeta' },
+    { ...account('alpha'), issuer: 'Alpha', sites: ['alpha.test'] },
+    { ...account('gone'), trashedAt: T0 },
+  ])
+  fake.addWindow(1)
+  fake.addTab({ id: 7, url: URL, windowId: 1 })
+  installRouter()
+  installChip()
+})
+afterEach(() => vi.useRealTimers())
+
+it('chip-list carries only ids and names, never secrets, codes, sites, notes or groups', async () => {
+  const reply = (await chip({ t: 'chip-list' })) as { ok: true; value: { locked: false; matches: object[]; others: null } }
+  expect(reply).toEqual({ ok: true, value: { locked: false, matches: [{ id: 'bound', issuer: 'Examp1e', name: 'bound@example.com' }], others: null } })
+  expect(JSON.stringify(reply)).not.toMatch(/secret|code|sites|note|group|lastUsed|private|Work/i)
+})
+
+it('chip-list without matches sends the other accounts sorted by service name, without trashed ones', async () => {
+  const other = { ...SENDER, url: 'https://nothing.test/' }
+  const { value } = (await chip({ t: 'chip-list' }, other)) as { value: { matches: unknown[]; others: { id: string }[] } }
+  expect(value.matches).toEqual([])
+  expect(value.others.map((a) => a.id)).toEqual(['alpha', 'bound', 'loose'])
+  for (const a of value.others) expect(Object.keys(a).sort()).toEqual(['id', 'issuer', 'name'])
+})
+
+it('chip-list reports the locked state and nothing else', async () => {
+  await lock()
+  expect(await chip({ t: 'chip-list' })).toEqual({ ok: true, value: { locked: true } })
+})
+
+it('chip messages from extension pages or other extensions get no reply; view messages from content scripts neither', async () => {
+  expect(await fake.send({ t: 'chip-list' }, PAGE_SENDER)).toBeUndefined()
+  expect(await fake.send({ t: 'chip-fill', id: 'bound' }, PAGE_SENDER)).toBeUndefined()
+  expect(await fake.send({ t: 'chip-list' }, { ...SENDER, id: 'other-extension' })).toBeUndefined()
+  expect(await fake.send({ t: 'chip-list' }, { ...SENDER, tab: undefined })).toBeUndefined()
+  expect(await chip({ t: 'accounts' })).toBeUndefined()
+  expect(await chip({ t: 'fill', accountId: 'bound', tabId: 7 })).toBeUndefined()
+})
+
+it('chip-fill computes the code in the background and replies with the result only', async () => {
+  const reply = await chip({ t: 'chip-fill', id: 'bound' })
+  expect(reply).toEqual({ ok: true, value: 'filled' })
+  expect(document.querySelector('input')!.value).toMatch(/^\d{6}$/)
+  const fillArgs = fake.scriptCalls.find((c) => (c.args?.[0] as { mode: string }).mode === 'fill')!
+  expect(fillArgs.target).toEqual({ tabId: 7, documentIds: ['doc-0'] })
+  expect((fillArgs.args?.[0] as { autoSubmit: boolean }).autoSubmit).toBe(false)
+})
+
+it('chip-fill maps failures to locked, not-found, look-alike and failed', async () => {
+  expect(await chip({ t: 'chip-fill', id: 'nope' })).toEqual({ ok: true, value: 'not-found' })
+  expect(await chip({ t: 'chip-fill', id: 'gone' })).toEqual({ ok: true, value: 'not-found' })
+  await updateAccounts((l) => [...l.filter((a) => a.id !== 'bound'), { ...account('real'), issuer: 'Example', sites: ['example.com'] }])
+  expect(await chip({ t: 'chip-fill', id: 'real' })).toEqual({ ok: true, value: 'lookalike' })
+  fake.addTab({ id: 7, url: 'http://insecure.test/', windowId: 1 })
+  expect(await chip({ t: 'chip-fill', id: 'loose' })).toEqual({ ok: true, value: 'failed' })
+  fake.addTab({ id: 7, url: URL, windowId: 1 })
+  await lock()
+  expect(await chip({ t: 'chip-fill', id: 'loose' })).toEqual({ ok: true, value: 'locked' })
+  expect(await chip({ t: 'chip-fill' })).toEqual({ ok: false, error: 'bad-request' })
+})
+
+it('a frame with an unknown top-level address is refused', async () => {
+  fake.addTab({ id: 7, url: undefined, windowId: 1 })
+  expect(await chip({ t: 'chip-fill', id: 'loose' }, { ...SENDER, frameId: 3 })).toEqual({ ok: true, value: 'failed' })
+})
+
+it('remember-site is agreed only after a chip fill of that tab, host and account within 2 minutes, in the top frame', async () => {
+  expect(await chip({ t: 'chip-remember', id: 'loose' })).toEqual({ ok: true, value: false })
+  await chip({ t: 'chip-fill', id: 'loose' })
+  expect(await chip({ t: 'chip-remember', id: 'alpha' })).toEqual({ ok: true, value: false })
+  expect(await chip({ t: 'chip-remember', id: 'loose' }, { ...SENDER, frameId: 2 })).toEqual({ ok: true, value: false })
+  expect(await chip({ t: 'chip-remember', id: 'loose' }, { ...SENDER, tab: { id: 8 } as chrome.tabs.Tab })).toEqual({ ok: true, value: false })
+  vi.setSystemTime(T0 + 121_000)
+  expect(await chip({ t: 'chip-remember', id: 'loose' })).toEqual({ ok: true, value: false })
+  vi.setSystemTime(T0 + 60_000)
+  expect(await chip({ t: 'chip-remember', id: 'loose' })).toEqual({ ok: true, value: true })
+  expect((await readAccounts()).find((a) => a.id === 'loose')?.sites).toEqual(['examp1e.com'])
+  expect(await chip({ t: 'chip-remember', id: 'loose' })).toEqual({ ok: true, value: false })
+})
+
+it('chip-open opens the detached window', async () => {
+  expect(await chip({ t: 'chip-open' })).toEqual({ ok: true, value: null })
+  expect(fake.created.windows).toHaveLength(1)
+})
