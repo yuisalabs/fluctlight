@@ -20,6 +20,12 @@ export class VaultWriteError extends Error {
 
 const local = () => chrome.storage.local
 
+// Chromium hands stored objects back with their keys sorted, so the read-back check must ignore key order.
+const canonical = (v: unknown): string =>
+  JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1))) : x,
+  )
+
 export async function readVaultFile(): Promise<VaultFile | undefined> {
   return (await local().get('vault')).vault as VaultFile | undefined
 }
@@ -37,7 +43,7 @@ function checkPassword(password: string): void {
 // Call inside serial(). Reads the record back and puts the previous one back if it differs.
 async function save(file: VaultFile, previous: VaultFile | undefined): Promise<void> {
   await local().set({ vault: file })
-  if (JSON.stringify(await readVaultFile()) === JSON.stringify(file)) return
+  if (canonical(await readVaultFile()) === canonical(file)) return
   if (previous) await local().set({ vault: previous })
   else await local().remove('vault')
   throw new VaultWriteError('vault read-back did not match')

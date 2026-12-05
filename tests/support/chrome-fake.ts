@@ -11,8 +11,10 @@ function event<F extends (...args: never[]) => unknown>() {
   }
 }
 
-// Values are JSON round-tripped like the real storage serializes them.
-const clone = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
+// Values are JSON round-tripped like the real storage serializes them; Chromium also hands objects back with keys sorted.
+const sortKeys = (_k: string, x: unknown) =>
+  x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x
+const clone = <T>(v: T): T => (v === undefined ? v : JSON.parse(JSON.stringify(v), sortKeys))
 
 function storageArea(name: string, global: ReturnType<typeof event<ChangeListener>>) {
   const data = new Map<string, unknown>()
