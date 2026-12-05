@@ -1,0 +1,6 @@
+{
+  "extName": { "message": "xthenticator" },
+  "extDescription": { "message": "A 2FA authenticator with an encrypted local vault." },
+  "actionTitle": { "message": "xthenticator" },
+  "commandFill": { "message": "Fill the code for the current page" }
+}

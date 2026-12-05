@@ -1,0 +1,30 @@
+{
+  "name": "xthenticator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build:chrome": "TARGET=chrome vite build",
+    "build:firefox": "TARGET=firefox vite build",
+    "build": "bun run build:chrome && bun run build:firefox",
+    "icons": "bun scripts/icons.ts",
+    "pack": "bun scripts/pack.ts"
+  },
+  "dependencies": {
+    "hash-wasm": "^4.13.0",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
+    "solid-js": "1.9"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "@types/node": "^26.6.11",
+    "jsdom": "25",
+    "typescript": "5.6",
+    "vite": "5.4",
+    "vite-plugin-solid": "2.10",
+    "vitest": "2.1"
+  }
+}
