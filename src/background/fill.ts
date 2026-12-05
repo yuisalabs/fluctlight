@@ -37,7 +37,7 @@ type Pinned = { tabId: number; frameId: number; documentId?: string; url: string
 const STORES = /^https:\/\/(chromewebstore\.google\.com|chrome\.google\.com\/webstore|addons\.mozilla\.org)(\/|$)/
 const LOOPBACK = ['localhost', '127.0.0.1']
 
-// Codes go only to HTTPS pages or loopback HTTP (spec 15.1); anything without such an address is not a page we fill.
+// Codes go only to HTTPS pages or loopback HTTP; anything without such an address is not a page we fill.
 export function checkPage(url: string | undefined): void {
   let u: URL
   try {

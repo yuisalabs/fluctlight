@@ -14,7 +14,7 @@ const OUTCOMES: Record<Exclude<FillOutcome, 'filled'>, Key> = {
 
 const label = (c: ChipConfirm) => [c.issuer, c.name].filter(Boolean).join(' – ') || '?'
 
-// Spec 16.5: confirms a chip pick of an account not saved for the site. Single use; a newer pick makes this window stale.
+// Confirms a chip pick of an account not saved for the site. Single use; a newer pick makes this window stale.
 export function ConfirmChip(props: { parkId: string | null }) {
   const [pick, setPick] = createSignal<ChipConfirm | null>(null)
   const [stage, setStage] = createSignal<'loading' | 'ask' | 'remember' | 'done'>('loading')

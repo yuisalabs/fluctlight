@@ -1,7 +1,6 @@
 import { FileFailure } from './registry'
 
-// Reads the subset of the Java object serialization stream that a SharedPreferences map uses
-// (java.util.HashMap and boxed values). Everything else is a damaged file.
+// Reads only the Java serialization subset a SharedPreferences HashMap uses; anything else is a damaged file.
 const MAX_DEPTH = 32
 const MAX_CHAIN = 8
 const BASE_HANDLE = 0x7e0000

@@ -14,7 +14,7 @@ export const daysLeft = (trashedAt: number, now: number): number => Math.max(0, 
 
 export type Section = { kind: 'matches' | 'pinned' | 'group' | 'all'; title: string | null; accounts: Account[] }
 
-// Spec 6.1: each account appears once; matches win over pinned, pinned over its group. Stored order inside a section.
+// Each account appears once; matches win over pinned, pinned over its group. Stored order inside a section.
 export function sections(list: Account[], query: string, suggested: Account[]): Section[] {
   const shown = filterAccounts(list, query)
   const matches = query.trim() ? [] : suggested.filter((a) => shown.includes(a))
@@ -30,7 +30,7 @@ export function sections(list: Account[], query: string, suggested: Account[]): 
   return out.filter((s) => s.accounts.length)
 }
 
-// Spec 15.2: exactly the page origin; loopback hosts are allowed over both schemes.
+// Exactly the page origin; loopback hosts are allowed over both schemes.
 export function accessOrigins(url: string | null): string[] | null {
   let u: URL
   try {

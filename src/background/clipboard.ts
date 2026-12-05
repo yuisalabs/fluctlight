@@ -10,7 +10,7 @@ type Pending = { hash: string; due: number }
 
 export const hashText = (text: string): Promise<string> => sha256Hex(new TextEncoder().encode(text))
 
-// Only the hash and the due time are kept (spec 7.1); a newer copy replaces the pending record.
+// Only the hash and the due time are kept; a newer copy replaces the pending record.
 export async function scheduleClear(hash: string): Promise<void> {
   const s = await getSettings()
   if (!s.clipboardClear) return

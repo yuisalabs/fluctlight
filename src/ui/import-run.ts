@@ -28,6 +28,6 @@ export async function runImport(files: PickedFile[], ask: (file: string, wrong: 
   return { drafts, failures }
 }
 
-// Spec 9.1: cancelling the only file, with nothing else happening, just closes the form.
+// Cancelling the only file, with nothing else happening, just closes the form.
 export const onlyCancelled = (count: number, r: ImportRun) =>
   count === 1 && !r.drafts.length && r.failures.length === 1 && r.failures[0].reason === 'needs-password'

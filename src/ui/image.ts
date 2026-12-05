@@ -1,6 +1,5 @@
 type Rect = { x: number; y: number; w: number; h: number }
 
-// Draws part of a picture into a canvas at the given output size and reads its pixels.
 export function pixels(src: CanvasImageSource, from: Rect, w: number, h: number): ImageData {
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(w))

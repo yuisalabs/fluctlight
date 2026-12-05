@@ -18,8 +18,7 @@ function stored(): OpenMode | undefined {
   }
 }
 
-// Firefox opens the sidebar only inside the click's user gesture, so the mode must be readable synchronously,
-// even on the first click after the event page woke up: the page's localStorage mirrors it.
+// Firefox opens the sidebar only inside the click's gesture, so the mode is mirrored to localStorage for a synchronous read.
 const current = (): OpenMode => mode ?? stored() ?? 'popup'
 
 async function apply(next: OpenMode): Promise<void> {
@@ -65,7 +64,7 @@ export const TASKS = ['image', 'camera', 'import', 'backup', 'clipboard'] as con
 export type Task = (typeof TASKS)[number]
 type TaskWindow = { windowId: number; tabId: number; task: Task }
 
-// Spec 14.5: one task window; reopening focuses it, and only a different task navigates it, so typed input survives.
+// One task window; reopening focuses it, and only a different task navigates it, so typed input survives.
 export async function openTaskWindow(task: Task): Promise<void> {
   const url = chrome.runtime.getURL(`${UI_PAGE}?view=task&task=${task}`)
   const saved = (await chrome.storage.session.get('taskWindow')).taskWindow as TaskWindow | undefined

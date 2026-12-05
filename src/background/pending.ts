@@ -7,7 +7,7 @@ type Pending = { accountId: string; tabId: number; url: string; once?: string; e
 
 const session = () => chrome.storage.session
 
-// Spec 15.2 step 3: the view parks the fill before asking for site access, because the prompt may close the popup.
+// The view parks the fill before asking for site access, because the prompt may close the popup.
 export async function parkFill(p: Omit<Pending, 'expiresAt'>): Promise<void> {
   await session().set({ pendingFill: { ...p, expiresAt: Date.now() + PENDING_TTL } satisfies Pending })
 }

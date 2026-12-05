@@ -11,7 +11,7 @@ export type Capture = { image: string; token: string; tabId: number }
 const CAPTURE_PAGE = 'src/pages/capture.html'
 const keyOf = (id: string) => `capture:${id}`
 
-// Spec 8.2: the screenshot waits under a random per-request id until the capture page takes it.
+// The screenshot waits under a random per-request id until the capture page takes it.
 export async function captureTab(token: string): Promise<void> {
   const tab = await activeTab().catch(() => null)
   if (tab?.id === undefined) throw new CaptureError()

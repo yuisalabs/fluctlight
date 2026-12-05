@@ -23,7 +23,7 @@ const PAGES = ['https://*/*', 'http://*/*']
 
 export async function buildMenus(): Promise<void> {
   await chrome.contextMenus.removeAll()
-  // Firefox does not count password fields as editable (spec 15.4).
+  // Firefox does not count password fields as editable.
   const contexts = (isFirefox() ? ['editable', 'password'] : ['editable']) as chrome.contextMenus.CreateProperties['contexts']
   chrome.contextMenus.create({ id: 'fill', title: chrome.i18n.getMessage('menuFill'), contexts, documentUrlPatterns: PAGES })
   chrome.contextMenus.create({
@@ -37,7 +37,7 @@ export async function buildMenus(): Promise<void> {
 
 class HandOver extends Error {}
 
-// Spec 15.6: the toolbar popup of the same window shows the unlock screen or the suggestions; failing that, a page toast.
+// The toolbar popup of the same window shows the unlock screen or the suggestions; failing that, a page toast.
 async function handOver(tab: chrome.tabs.Tab): Promise<void> {
   try {
     await openPopupIn(tab.windowId)
@@ -52,7 +52,7 @@ async function handOver(tab: chrome.tabs.Tab): Promise<void> {
 const handsOver = (e: unknown) =>
   e instanceof HandOver || e instanceof LockedError || e instanceof NoChoiceError || e instanceof InsecurePageError || e instanceof LookalikeError
 
-// Restricted pages, missing access and pages that changed simply do nothing for the shortcut and the menu (spec 15.1).
+// Restricted pages, missing access and pages that changed simply do nothing for the shortcut and the menu.
 async function shortcut(tab: chrome.tabs.Tab, run: () => Promise<unknown>): Promise<void> {
   try {
     await run()

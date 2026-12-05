@@ -7,7 +7,7 @@ export const CAMERA_MAX = 4
 
 const isAuth = (s: string) => ['otpauth', 'migration'].includes(classifyQr(s))
 
-// Spec 8.3: fast mode keeps each tick short; the loop ends on the first authenticator QR.
+// Fast mode keeps each tick short; the loop ends on the first authenticator QR.
 export function scanLoop(grab: (side: number) => ImageData | null, on: { found: (texts: string[]) => void; microsoft: () => void }): () => void {
   const timer = setInterval(() => {
     const frame = grab(CAMERA_SIDE)

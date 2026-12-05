@@ -58,7 +58,7 @@ export function Add(props: { back: () => void; option?: AddOption }) {
     else if (b.failures.length) setOutcome({ added: 0, duplicates: 0, failures: b.failures, capped: b.capped })
   }
 
-  // Spec 8.2: the capture page takes over; the popup closes itself so Firefox does not keep it on top.
+  // The capture page takes over; the popup closes itself so Firefox does not keep it on top.
   const scanTab = async () => {
     setBusy(true)
     setError(null)

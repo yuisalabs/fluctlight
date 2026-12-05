@@ -38,7 +38,7 @@ export const isContentScript = (s: chrome.runtime.MessageSender): s is Sender =>
   typeof s.url === 'string' &&
   !s.url.startsWith(chrome.runtime.getURL(''))
 
-// Spec 16.6: ids and names only, never secrets, codes, sites, notes, groups or history.
+// Ids and names only, never secrets, codes, sites, notes, groups or history.
 const item = (a: Account): ChipAccount => ({ id: a.id, issuer: a.issuer, name: a.name })
 
 async function list(s: Sender): Promise<ChipList> {
@@ -60,8 +60,7 @@ async function runFill(target: FillTarget, url: string, id: string): Promise<Fil
   }
 }
 
-// An account the panel listed under "other accounts" is never filled straight from the page: a page that hides or overlays
-// the panel could harvest its code with a decoy click. It is parked and filled only when the user confirms in an extension window.
+// "Other accounts" picks wait for confirmation in an extension window, so a decoy click on a covered panel cannot leak a code.
 async function park(s: Sender, accountId: string): Promise<ChipFillResult> {
   checkPage(s.url)
   const parked: Parked = {

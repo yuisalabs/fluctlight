@@ -10,7 +10,7 @@ const MAX_TRUSTED_ACCOUNTS = 20
 export type HostEntry = HostUsage & { at: number }
 export type History = { hosts: Record<string, HostEntry>; trust: Record<string, { ids: string[]; at: number }> }
 
-// Session storage only (spec 17.3, 18.4): browsing traces never reach the disk and vanish when the browser quits.
+// Session storage only: browsing traces never reach the disk and vanish when the browser quits.
 const session = () => chrome.storage.session
 
 export async function readHistory(): Promise<History> {

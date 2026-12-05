@@ -10,8 +10,7 @@ const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.codePointAt(0)!) 
 
 export type MenuItem = { label: string; run: () => void }
 
-// Menu pattern (spec 23): focus moves into the menu on open, arrows wrap, Escape returns focus to the trigger.
-// Opens upward when it would run past the bottom of the view and there is more room above, so it never needs a scroll.
+// Opens upward when the menu would overflow the bottom and there is more room above.
 const flip = (el: HTMLElement) => {
   if (!el.parentElement) return
   const r = el.getBoundingClientRect()
@@ -19,6 +18,7 @@ const flip = (el: HTMLElement) => {
   if (r.bottom > window.innerHeight && above > window.innerHeight - r.top) el.classList.add('up')
 }
 
+// Focus moves into the menu on open, arrows wrap, Escape returns focus to the trigger.
 function RowMenu(props: { label: string; items: MenuItem[] }) {
   const [open, setOpen] = createSignal(false)
   let trigger!: HTMLButtonElement
