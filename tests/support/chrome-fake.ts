@@ -114,7 +114,18 @@ export function installChromeFake() {
   const action = { popup: 'src/pages/popup.html', opened: [] as (number | undefined)[], openFails: false }
   const sidePanel = { openOnClick: false }
   const offscreen = { open: false, created: 0 }
-  const control = { blockScripts: false, captureFails: false, lastFocused: undefined as number | undefined }
+  const control = {
+    blockScripts: false,
+    scriptError: 'Cannot access contents of url "x". Extension manifest must request permission to access this host.',
+    failScriptAfter: Infinity,
+    // Firefox reports no document ids.
+    documentIds: true,
+    captureFails: false,
+    lastFocused: undefined as number | undefined,
+  }
+  const onPermissionAdded = event<(p: chrome.permissions.Permissions) => void>()
+  const onTabUpdated = event<(id: number, change: { status?: string; url?: string }) => void>()
+  const onTabRemoved = event<(id: number) => void>()
   const onClicked = event<(tab: chrome.tabs.Tab) => void>()
   const onMenuClicked = event<(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => void>()
   const onCommand = event<(command: string, tab?: chrome.tabs.Tab) => void>()
@@ -159,6 +170,7 @@ export function installChromeFake() {
     },
     permissions: {
       onRemoved: onPermissionRemoved,
+      onAdded: onPermissionAdded,
       async contains(p: chrome.permissions.Permissions) {
         return (p.permissions ?? []).every((x) => granted.has(x as string))
       },
@@ -166,17 +178,21 @@ export function installChromeFake() {
     scripting: {
       // Runs the injected function against the jsdom document, as one top-level frame.
       async executeScript(inj: Injection) {
-        if (control.blockScripts) throw new Error('Cannot access contents of the page')
+        if (control.blockScripts || scriptCalls.length >= control.failScriptAfter) throw new Error(control.scriptError)
         scriptCalls.push(clone({ target: inj.target, args: inj.args }))
         const result = await inj.func(...clone(inj.args ?? []))
-        return [{ frameId: 0, documentId: 'doc-0', result: clone(result) }]
+        const frameId = (inj.target as { frameIds?: number[] }).frameIds?.[0] ?? 0
+        return [{ frameId, documentId: control.documentIds ? `doc-${frameId}` : undefined, result: clone(result) }]
       },
     },
     tabs: {
+      onUpdated: onTabUpdated,
+      onRemoved: onTabRemoved,
       async get(id: number) {
         const t = tabs.get(id)
         if (!t) throw new Error('no tab')
-        return clone(t)
+        // Without the tabs permission or host access the browser leaves the address out.
+        return control.blockScripts ? { ...clone(t), url: undefined } : clone(t)
       },
       async query(q: { active?: boolean; windowId?: number }) {
         return [...tabs.values()].filter((t) => (q.active === undefined || t.active === q.active) && (q.windowId === undefined || t.windowId === q.windowId))
@@ -321,6 +337,8 @@ export function installChromeFake() {
     send: dispatch,
     connect,
     startup: () => Promise.all([...onStartup.listeners].map((f) => f())),
+    grantOrigin: (origin: string) => Promise.all([...onPermissionAdded.listeners].map((f) => f({ origins: [origin] }))),
+    tabUpdated: (id: number, change: { status?: string; url?: string }) => [...onTabUpdated.listeners].map((f) => f(id, change)),
     revoke(permission: string) {
       granted.delete(permission)
       for (const f of onPermissionRemoved.listeners) f({ permissions: [permission as chrome.runtime.ManifestPermission] })

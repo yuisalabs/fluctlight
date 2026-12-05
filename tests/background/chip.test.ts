@@ -109,6 +109,15 @@ it('remember-site is agreed only after a chip fill of that tab, host and account
   expect(await chip({ t: 'chip-remember', id: 'loose' })).toEqual({ ok: true, value: false })
 })
 
+it('without document ids (Firefox) the pinned frame must still be the sender page', async () => {
+  fake.control.documentIds = false
+  expect(await chip({ t: 'chip-fill', id: 'bound' }, { ...SENDER, url: 'https://examp1e.com/elsewhere' })).toEqual({ ok: true, value: 'failed' })
+  expect(document.querySelector('input')!.value).toBe('')
+  expect(await chip({ t: 'chip-fill', id: 'bound' })).toEqual({ ok: true, value: 'filled' })
+  const fillCall = fake.scriptCalls.filter((x) => (x.args?.[0] as { mode: string }).mode === 'fill').at(-1)!
+  expect(fillCall.target).toEqual({ tabId: 7, frameIds: [0] })
+})
+
 it('chip-open opens the detached window', async () => {
   expect(await chip({ t: 'chip-open' })).toEqual({ ok: true, value: null })
   expect(fake.created.windows).toHaveLength(1)

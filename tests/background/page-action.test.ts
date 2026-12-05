@@ -48,6 +48,15 @@ it('never picks an input without an OTP signal, such as a search box', async () 
   expect(await probe()).toMatchObject({ field: false })
 })
 
+it('a phone or postcode field is never a code field, while an exact code length is', async () => {
+  document.body.innerHTML = '<input type="tel" maxlength="10" inputmode="numeric"><input autocomplete="tel" maxlength="6" inputmode="numeric"><input autocomplete="postal-code" maxlength="6">'
+  expect(await probe()).toMatchObject({ field: false })
+  document.body.innerHTML = '<input maxlength="6" inputmode="numeric">'
+  expect(await pageAction({ mode: 'probe', token: 't1', focusOnly: false, digits: 6 })).toMatchObject({ field: true })
+  expect(await pageAction({ mode: 'probe', token: 't1', focusOnly: false, digits: 8 })).toMatchObject({ field: false })
+  expect(await probe()).toMatchObject({ field: true })
+})
+
 it('refuses a single field shorter than the code', async () => {
   document.body.innerHTML = '<input name="otp" maxlength="4">'
   await probe()

@@ -6,6 +6,7 @@ import { installClipboard } from './clipboard'
 import { installMenus } from './menus'
 import { installRouter } from './messages'
 import { installOpenMode } from './open-mode'
+import { installPendingFill } from './pending'
 import { installViewPorts } from './ports'
 import { installTrashPurge } from './purge'
 
@@ -19,4 +20,5 @@ installChip()
 installClipboard()
 installMenus()
 installOpenMode()
+installPendingFill()
 restrictSessionStorage().then(() => checkAutoLock()).catch(() => {})

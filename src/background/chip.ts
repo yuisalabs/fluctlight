@@ -46,7 +46,7 @@ async function list(s: Sender): Promise<ChipList> {
 // The address comes from the sender record and the fill goes only into the sending document.
 async function chipFill(s: Sender, id: string): Promise<ChipFillResult> {
   try {
-    await fill({ target: { tabId: s.tab.id, frameId: s.frameId, documentId: s.documentId }, source: 'chip', accountId: id })
+    await fill({ target: { tabId: s.tab.id, frameId: s.frameId, documentId: s.documentId }, source: 'chip', accountId: id, expectUrl: s.url })
   } catch (e) {
     return e instanceof LockedError ? 'locked' : e instanceof AccountMissingError ? 'not-found' : e instanceof LookalikeError ? 'lookalike' : 'failed'
   }

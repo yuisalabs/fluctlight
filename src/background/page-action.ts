@@ -1,7 +1,8 @@
 export type PageArgs =
-  | { mode: 'probe'; token: string; focusOnly: boolean }
+  // digits: the code length once the account is known; before that (command, menu) 6 to 8 counts.
+  | { mode: 'probe'; token: string; focusOnly: boolean; digits?: number }
   | { mode: 'fill'; token: string; code: string; autoSubmit: boolean; copied: string; shown: string }
-  | { mode: 'copy'; code: string; deadline: number; copied: string; shown: string }
+  | { mode: 'copy'; code: string; deadline?: number; copied: string; shown: string }
   | { mode: 'toast'; text: string }
 
 export type ProbeResult = { url: string; field: boolean; focused: boolean }
@@ -13,7 +14,7 @@ type Pin = { token: string; els: HTMLInputElement[]; url: string; otp: boolean }
 // The probe pins the target in the extension's isolated world; the fill only ever writes into that pin.
 export async function pageAction(a: PageArgs): Promise<ProbeResult | PageOutcome | null> {
   const OTP_NAME = /one[\s_-]?time|otp|2fa|mfa|two[\s_-]?factor|verif|authenticat|security[\s_-]?code|^code$/i
-  const LOGIN = /current-password|new-password|username|email/i
+  const NOT_CODE = /current-password|new-password|username|email|(^|s)(tel|postal-code|cc-)/i
   const TEXT_TYPES = ['text', 'tel', 'number', 'password']
   const g = globalThis as unknown as { __xthenticatorPin?: Pin }
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -27,16 +28,19 @@ export async function pageAction(a: PageArgs): Promise<ProbeResult | PageOutcome
     TEXT_TYPES.includes(el.type) &&
     !el.disabled &&
     !el.readOnly &&
-    !LOGIN.test(el.autocomplete) &&
+    !NOT_CODE.test(el.autocomplete) &&
     (el.type !== 'password' || named(el)) &&
     visible(el)
+  // Length and numeric mode count only for a box or an exact code length, so a phone or postcode field never qualifies.
+  const want = a.mode === 'probe' ? a.digits : a.mode === 'fill' ? a.code.length : undefined
+  const codeLength = (len: number) => (want ? len === want : len >= 6 && len <= 8)
   const score = (el: HTMLInputElement) => {
-    const len = el.maxLength
+    const shaped = el.maxLength === 1 || codeLength(el.maxLength)
     return (
       (el.autocomplete === 'one-time-code' ? 4 : 0) +
       (named(el) ? 3 : 0) +
-      (len === 1 ? 2 : len >= 4 && len <= 10 ? 1 : 0) +
-      (el.inputMode === 'numeric' && len >= 1 && len <= 10 ? 1 : 0)
+      (el.maxLength === 1 ? 2 : shaped ? 1 : 0) +
+      (shaped && el.inputMode === 'numeric' ? 1 : 0)
     )
   }
   const fields = () => [...document.querySelectorAll('input')].filter(fillable)
@@ -98,7 +102,7 @@ export async function pageAction(a: PageArgs): Promise<ProbeResult | PageOutcome
     toast(a.text)
     return null
   }
-  if (a.mode === 'copy') return Date.now() > a.deadline ? 'expired' : fallback(a.code, a.copied, a.shown)
+  if (a.mode === 'copy') return a.deadline !== undefined && Date.now() > a.deadline ? 'expired' : fallback(a.code, a.copied, a.shown)
 
   if (a.mode === 'probe') {
     const active = deepActive()

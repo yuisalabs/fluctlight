@@ -39,13 +39,16 @@ export type Replies = {
   'record-copy': null
   trust: null
   fill: FillResult
+  'park-fill': null
+  'run-pending-fill': FillResult | null
+  'drop-pending-fill': null
   'schedule-clear': null
   capture: null
   'current-tab': { tabId: number; windowId: number; url: string | null } | null
 }
 
 export type Request =
-  | { t: 'state' | 'lock' | 'accounts' | 'issue-one-time-key' | 'settings' | 'clock' | 'history' | 'current-tab' }
+  | { t: 'state' | 'lock' | 'accounts' | 'issue-one-time-key' | 'settings' | 'clock' | 'history' | 'current-tab' | 'run-pending-fill' | 'drop-pending-fill' }
   | { t: 'setup' | 'unlock' | 'change-password'; password: string }
   | { t: 'unlock-recovery' | 'commit-recovery'; code: string }
   | { t: 'set-lock-timing'; timing: LockTiming }
@@ -59,6 +62,8 @@ export type Request =
   | { t: 'record-copy' | 'trust'; accountId: string; url: string }
   // once: the exact host the user chose to fill once although it is not saved for the account.
   | { t: 'fill'; accountId: string; tabId: number; once?: string }
+  // Parked before a site-access prompt; runs once when access arrives, for the same tab, address and document, within 2 minutes.
+  | { t: 'park-fill'; accountId: string; tabId: number; url: string; once?: string }
   // The view hashes what it copied; the code itself never reaches the background.
   | { t: 'schedule-clear'; hash: string }
   | { t: 'capture'; token: string }

@@ -22,6 +22,7 @@ import { scheduleClear } from './clipboard'
 import { clockOffset } from './clock'
 import { AccountMissingError, fill } from './fill'
 import { activeTab } from './open-mode'
+import { dropPendingFill, parkFill, runPendingFill } from './pending'
 import { markUsed, readHistory, recordUse, trustSite } from './history'
 import { toWire, type AddResult, type Replies, type Request, type Response } from './protocol'
 
@@ -172,6 +173,12 @@ const handlers: { [K in Request['t']]: (m: Msg) => Promise<Replies[K]> } = {
     const once = m.once === undefined ? undefined : text(m.once)
     return fill({ target: { tabId }, source: 'list', accountId, once })
   },
+  'park-fill': (m) => {
+    const [accountId, tabId, url] = [text(m.accountId), need<number>(Number.isInteger(m.tabId), m.tabId), text(m.url)]
+    return done(parkFill(m.once === undefined ? { accountId, tabId, url } : { accountId, tabId, url, once: text(m.once) }))
+  },
+  'run-pending-fill': () => runPendingFill(),
+  'drop-pending-fill': () => done(dropPendingFill()),
   'schedule-clear': (m) => done(scheduleClear(need<string>(typeof m.hash === 'string' && /^[0-9a-f]{64}$/.test(m.hash), m.hash))),
   capture: (m) => done(captureTab(text(m.token))),
   'current-tab': async () => {
