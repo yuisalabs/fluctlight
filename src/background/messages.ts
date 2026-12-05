@@ -17,13 +17,15 @@ import {
   updateAccounts,
   updateAccountsWithOneTimeKey,
 } from '../vault/store'
+import { captureTab } from './capture'
+import { scheduleClear } from './clipboard'
 import { clockOffset } from './clock'
+import { AccountMissingError, fill } from './fill'
+import { activeTab } from './open-mode'
 import { markUsed, readHistory, recordUse, trustSite } from './history'
 import { toWire, type AddResult, type Replies, type Request, type Response } from './protocol'
 
-export class AccountMissingError extends Error {
-  override name = 'AccountMissingError'
-}
+export { AccountMissingError }
 class BadRequest extends Error {}
 
 const need = <T>(ok: boolean, v: unknown): T => {
@@ -83,7 +85,7 @@ function patch(v: unknown): AccountPatch {
 }
 
 function existing(list: Account[], id: string): Account[] {
-  if (!list.some((a) => a.id === id)) throw new AccountMissingError(id)
+  if (!list.some((a) => a.id === id)) throw new AccountMissingError()
   return list
 }
 
@@ -165,6 +167,17 @@ const handlers: { [K in Request['t']]: (m: Msg) => Promise<Replies[K]> } = {
     return null
   },
   trust: (m) => done(trustSite(text(m.accountId), text(m.url))),
+  fill: (m) => {
+    const [accountId, tabId] = [text(m.accountId), need<number>(Number.isInteger(m.tabId), m.tabId)]
+    const once = m.once === undefined ? undefined : text(m.once)
+    return fill({ target: { tabId }, source: 'list', accountId, once })
+  },
+  'schedule-clear': (m) => done(scheduleClear(need<string>(typeof m.hash === 'string' && /^[0-9a-f]{64}$/.test(m.hash), m.hash))),
+  capture: (m) => done(captureTab(text(m.token))),
+  'current-tab': async () => {
+    const tab = await activeTab()
+    return tab?.id === undefined ? null : { tabId: tab.id, windowId: tab.windowId, url: tab.url ?? null }
+  },
 }
 
 export const isExtensionPage = (sender: chrome.runtime.MessageSender): boolean =>

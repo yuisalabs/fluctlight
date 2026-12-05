@@ -105,6 +105,23 @@ export function installChromeFake() {
   const onInstalled = event<(details: unknown) => void>()
   const onPermissionRemoved = event<(p: chrome.permissions.Permissions) => void>()
   const granted = new Set<string>()
+  const tabs = new Map<number, chrome.tabs.Tab>()
+  const windows = new Map<number, chrome.windows.Window>()
+  const created: { tabs: chrome.tabs.CreateProperties[]; windows: chrome.windows.CreateData[] } = { tabs: [], windows: [] }
+  type Injection = { target: chrome.scripting.InjectionTarget; func: (...a: unknown[]) => unknown; args?: unknown[] }
+  const scriptCalls: Omit<Injection, 'func'>[] = []
+  const menus: chrome.contextMenus.CreateProperties[] = []
+  const action = { popup: 'src/pages/popup.html', opened: [] as (number | undefined)[], openFails: false }
+  const sidePanel = { openOnClick: false }
+  const offscreen = { open: false, created: 0 }
+  const control = { blockScripts: false, captureFails: false, lastFocused: undefined as number | undefined }
+  const onClicked = event<(tab: chrome.tabs.Tab) => void>()
+  const onMenuClicked = event<(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => void>()
+  const onCommand = event<(command: string, tab?: chrome.tabs.Tab) => void>()
+  const onFocusChanged = event<(id: number) => void>()
+  const onBoundsChanged = event<(w: chrome.windows.Window) => void>()
+  const onWindowRemoved = event<(id: number) => void>()
+  let nextId = 100
 
   // Like the browser: the first reply wins and a listener returning true keeps the channel open.
   const dispatch = (msg: unknown, sender: chrome.runtime.MessageSender) =>
@@ -146,6 +163,108 @@ export function installChromeFake() {
         return (p.permissions ?? []).every((x) => granted.has(x as string))
       },
     },
+    scripting: {
+      // Runs the injected function against the jsdom document, as one top-level frame.
+      async executeScript(inj: Injection) {
+        if (control.blockScripts) throw new Error('Cannot access contents of the page')
+        scriptCalls.push(clone({ target: inj.target, args: inj.args }))
+        const result = await inj.func(...clone(inj.args ?? []))
+        return [{ frameId: 0, documentId: 'doc-0', result: clone(result) }]
+      },
+    },
+    tabs: {
+      async get(id: number) {
+        const t = tabs.get(id)
+        if (!t) throw new Error('no tab')
+        return clone(t)
+      },
+      async query(q: { active?: boolean; windowId?: number }) {
+        return [...tabs.values()].filter((t) => (q.active === undefined || t.active === q.active) && (q.windowId === undefined || t.windowId === q.windowId))
+      },
+      async create(p: chrome.tabs.CreateProperties) {
+        created.tabs.push(p)
+        const t = { id: nextId++, windowId: p.windowId ?? 1, url: p.url, active: true } as chrome.tabs.Tab
+        tabs.set(t.id!, t)
+        return t
+      },
+      async update(id: number, p: chrome.tabs.UpdateProperties) {
+        return Object.assign(tabs.get(id) ?? {}, p)
+      },
+      async captureVisibleTab(windowId: number) {
+        if (control.captureFails || !windows.has(windowId)) throw new Error('capture refused')
+        return 'data:image/png;base64,AAAA'
+      },
+    },
+    windows: {
+      WINDOW_ID_NONE: -1,
+      onFocusChanged,
+      onBoundsChanged,
+      onRemoved: onWindowRemoved,
+      async get(id: number) {
+        const w = windows.get(id)
+        if (!w) throw new Error('no window')
+        return clone(w)
+      },
+      async getAll() {
+        return [...windows.values()].filter((w) => w.type === 'normal')
+      },
+      async getLastFocused() {
+        const w = control.lastFocused === undefined ? undefined : windows.get(control.lastFocused)
+        if (!w) throw new Error('no window')
+        return clone(w)
+      },
+      async create(d: chrome.windows.CreateData) {
+        created.windows.push(d)
+        const w = { id: nextId++, type: d.type ?? 'normal', state: 'normal', focused: true } as unknown as chrome.windows.Window
+        windows.set(w.id!, w)
+        return w
+      },
+      async update(id: number, p: chrome.windows.UpdateInfo) {
+        const w = windows.get(id)
+        if (!w) throw new Error('no window')
+        return Object.assign(w, p)
+      },
+    },
+    action: {
+      onClicked,
+      async setPopup({ popup }: { popup: string }) {
+        action.popup = popup
+      },
+      async openPopup(o?: { windowId?: number }) {
+        if (action.openFails) throw new Error('no user gesture')
+        action.opened.push(o?.windowId)
+      },
+    },
+    sidePanel: {
+      async setPanelBehavior(b: { openPanelOnActionClick: boolean }) {
+        sidePanel.openOnClick = b.openPanelOnActionClick
+      },
+    },
+    contextMenus: {
+      onClicked: onMenuClicked,
+      create(p: chrome.contextMenus.CreateProperties) {
+        menus.push(p)
+        return p.id
+      },
+      async removeAll() {
+        menus.length = 0
+      },
+    },
+    commands: { onCommand },
+    offscreen: {
+      Reason: { CLIPBOARD: 'CLIPBOARD' },
+      async createDocument() {
+        if (offscreen.open) throw new Error('Only a single offscreen document may be created')
+        offscreen.open = true
+        offscreen.created++
+      },
+      async closeDocument() {
+        offscreen.open = false
+      },
+    },
+    i18n: {
+      getMessage: (key: string, subs?: string | string[]) => (subs === undefined ? key : `${key}:${[subs].flat().join(',')}`),
+    },
     alarms: {
       onAlarm,
       async create(name: string, info: chrome.alarms.AlarmCreateInfo) {
@@ -177,6 +296,28 @@ export function installChromeFake() {
       return sessionAccessLevel
     },
     granted,
+    tabs,
+    windows,
+    created,
+    scriptCalls,
+    menus,
+    action,
+    sidePanel,
+    offscreen,
+    control,
+    addWindow(id: number, type = 'normal') {
+      windows.set(id, { id, type, state: 'normal', focused: false } as unknown as chrome.windows.Window)
+    },
+    addTab(tab: Partial<chrome.tabs.Tab> & { id: number }) {
+      tabs.set(tab.id, { active: true, windowId: 1, ...tab } as chrome.tabs.Tab)
+    },
+    click: (tab: chrome.tabs.Tab) => [...onClicked.listeners].map((f) => f(tab)),
+    menuClick: (info: Partial<chrome.contextMenus.OnClickData>, tab?: chrome.tabs.Tab) =>
+      Promise.all([...onMenuClicked.listeners].map((f) => f(info as chrome.contextMenus.OnClickData, tab))),
+    command: (name: string, tab?: chrome.tabs.Tab) => Promise.all([...onCommand.listeners].map((f) => f(name, tab))),
+    focusWindow: (id: number) => Promise.all([...onFocusChanged.listeners].map((f) => f(id))),
+    boundsChanged: (w: chrome.windows.Window) => Promise.all([...onBoundsChanged.listeners].map((f) => f(w))),
+    installed: () => Promise.all([...onInstalled.listeners].map((f) => f({ reason: 'install' }))),
     send: dispatch,
     connect,
     startup: () => Promise.all([...onStartup.listeners].map((f) => f())),

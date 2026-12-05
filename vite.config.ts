@@ -24,7 +24,12 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2022',
     rollupOptions: {
-      input: { popup: 'src/pages/popup.html', background: 'src/background/index.ts' },
+      // The offscreen clipboard page exists only for Chromium; Firefox clears from its background page.
+      input: {
+        popup: 'src/pages/popup.html',
+        background: 'src/background/index.ts',
+        ...(target === 'chrome' ? { offscreen: 'src/offscreen/clipboard.html' } : {}),
+      },
       output: {
         entryFileNames: (chunk) => (chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js'),
       },

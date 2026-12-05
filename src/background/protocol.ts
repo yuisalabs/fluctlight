@@ -3,6 +3,7 @@ import { b64, unb64 } from '../crypto/aead'
 import type { Account, AccountDraft } from '../otp/account'
 import type { Settings } from '../settings'
 import type { LockTiming } from '../vault/autolock'
+import type { FillResult } from './fill'
 import type { History } from './history'
 
 // Chrome serializes messages as JSON, so secrets travel as base64.
@@ -37,10 +38,14 @@ export type Replies = {
   history: History
   'record-copy': null
   trust: null
+  fill: FillResult
+  'schedule-clear': null
+  capture: null
+  'current-tab': { tabId: number; windowId: number; url: string | null } | null
 }
 
 export type Request =
-  | { t: 'state' | 'lock' | 'accounts' | 'issue-one-time-key' | 'settings' | 'clock' | 'history' }
+  | { t: 'state' | 'lock' | 'accounts' | 'issue-one-time-key' | 'settings' | 'clock' | 'history' | 'current-tab' }
   | { t: 'setup' | 'unlock' | 'change-password'; password: string }
   | { t: 'unlock-recovery' | 'commit-recovery'; code: string }
   | { t: 'set-lock-timing'; timing: LockTiming }
@@ -52,6 +57,11 @@ export type Request =
   | { t: 'trash' | 'restore' | 'empty-trash'; ids: string[] }
   | { t: 'set-settings'; patch: Partial<Settings> }
   | { t: 'record-copy' | 'trust'; accountId: string; url: string }
+  // once: the exact host the user chose to fill once although it is not saved for the account.
+  | { t: 'fill'; accountId: string; tabId: number; once?: string }
+  // The view hashes what it copied; the code itself never reaches the background.
+  | { t: 'schedule-clear'; hash: string }
+  | { t: 'capture'; token: string }
 
 export type Reply<T extends Request['t']> = Replies[T]
 export type Response<V = unknown> = { ok: true; value: V } | { ok: false; error: string }

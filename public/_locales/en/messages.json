@@ -2,5 +2,14 @@
   "extName": { "message": "xthenticator" },
   "extDescription": { "message": "A 2FA authenticator with an encrypted local vault." },
   "actionTitle": { "message": "xthenticator" },
-  "commandFill": { "message": "Fill the code for the current page" }
+  "commandFill": { "message": "Fill the code for the current page" },
+  "menuFill": { "message": "Fill the code with xthenticator" },
+  "menuCopy": { "message": "Copy the code for this site" },
+  "menuOpenWindow": { "message": "Open xthenticator in a separate window" },
+  "toastCopied": { "message": "Code copied. Paste it into the site." },
+  "toastShown": {
+    "message": "Type this code into the site: $CODE$",
+    "placeholders": { "code": { "content": "$1" } }
+  },
+  "toastChoose": { "message": "Open xthenticator from the toolbar to choose an account." }
 }
