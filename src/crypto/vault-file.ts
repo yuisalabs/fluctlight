@@ -118,12 +118,16 @@ export async function openVault(
   if (!raw) throw new BadSecretError('wrong secret')
 
   const dataKey = await importAesKey(raw, true)
+  return { accounts: await openWithKey(file, dataKey), dataKey }
+}
+
+export async function openWithKey(file: VaultFile, dataKey: CryptoKey): Promise<Account[]> {
   try {
-    const plain = await decrypt(dataKey, unb64(file.iv), data)
+    const plain = await decrypt(dataKey, unb64(file.iv), unb64(file.body))
     const parsed = JSON.parse(new TextDecoder().decode(plain)) as {
       accounts: (Omit<Account, 'secret'> & { secret: string })[]
     }
-    return { accounts: parsed.accounts.map((a) => ({ ...a, secret: unb64(a.secret) })), dataKey }
+    return parsed.accounts.map((a) => ({ ...a, secret: unb64(a.secret) }))
   } catch {
     throw new VaultCorruptError('body failed authentication')
   }
