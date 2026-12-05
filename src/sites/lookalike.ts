@@ -1,5 +1,5 @@
 import type { Account } from '../otp/account'
-import { hasPort, hostOf, registrable } from './domain'
+import { hasPort, hostOf, onHosting, registrable } from './domain'
 import { SERVICES, SERVICE_DOMAINS } from './services'
 
 export type LookalikeKind = 'punycode' | 'typo' | 'homoglyph' | 'lure' | 'embedded'
@@ -16,19 +16,20 @@ const GENERIC = new Set([
   'account', 'accounts', 'login', 'signin', 'email', 'mail', 'online', 'service', 'services', 'cloud', 'bank', 'secure',
   'password', 'admin', 'user', 'test', 'work', 'personal', 'main', 'default', 'backup', 'company', 'team', 'corp', 'office',
 ])
-const LURE = new RegExp(
-  `^(?:${['login', 'signin', 'secure', 'security', 'verify', 'verification', 'account', 'auth', 'support', 'help', 'update', 'wallet', 'recovery', 'confirm', 'billing', 'official', 'portal', 'unlock', 'validate'].join('|')})+$`,
-)
 const GLYPHS: Record<string, string> = {
   а: 'a', е: 'e', о: 'o', р: 'p', с: 'c', х: 'x', у: 'y', і: 'l', ј: 'j', ѕ: 's', һ: 'h', ԁ: 'd', ԛ: 'q', ԝ: 'w', ӏ: 'l',
   α: 'a', ο: 'o', ρ: 'p', ν: 'v', ι: 'l', κ: 'k', τ: 't', υ: 'u', ε: 'e', η: 'n',
-  0: 'o', 1: 'l', 3: 'e', 5: 's', i: 'l', '|': 'l',
+  ı: 'l', ɡ: 'g', ɑ: 'a', 0: 'o', 1: 'l', 3: 'e', 4: 'a', 5: 's', 6: 'g', 7: 't', 8: 'b', 9: 'g', i: 'l', '|': 'l',
 }
 
 function skeleton(s: string, noHyphen = false): string {
   const t = [...s.normalize('NFKD').replace(/\p{M}/gu, '')].map((c) => GLYPHS[c] ?? c).join('')
   return (noHyphen ? t.replace(/-/g, '') : t).replace(/rn/g, 'm').replace(/vv/g, 'w').replace(/cl/g, 'd')
 }
+
+const LURE = new RegExp(
+  `^(?:${['login', 'signin', 'secure', 'security', 'verify', 'verification', 'account', 'auth', 'support', 'help', 'update', 'wallet', 'recovery', 'confirm', 'billing', 'official', 'portal', 'unlock', 'validate', 'id'].map((w) => skeleton(w, true)).join('|')})+$`,
+)
 
 function punyDecode(input: string): string {
   const out: number[] = []
@@ -110,19 +111,19 @@ function knownOf(a: Account, filledHosts: string[]): Known[] {
 
 function compare(label: string, host: string, reg: string, k: Known): LookalikeKind | null {
   const n = k.name
-  if (label === n) return null
-  const decoded = decodeLabel(label)
-  if (decoded !== label && skeleton(decoded) === skeleton(n)) return 'punycode'
-  if (k.filled && label.replace(/-/g, '') === n.replace(/-/g, '')) return 'homoglyph'
-  if (n.length >= 6 && distanceIsOne(label, n)) return 'typo'
-  if (skeleton(decoded, k.filled) === skeleton(n, k.filled)) return 'homoglyph'
-  const rest = (() => {
-    const s = label.replace(/[\d-]/g, '')
-    const at = s.indexOf(n)
-    return at < 0 ? '' : s.slice(0, at) + s.slice(at + n.length)
-  })()
-  if (rest && LURE.test(rest)) return 'lure'
   if (k.domain && reg !== k.domain && `.${host.replace(/-/g, '.')}.`.includes(`.${k.domain}.`)) return 'embedded'
+  if (label === n) return onHosting(reg) ? 'embedded' : null
+  const decoded = decodeLabel(label)
+  const idn = decoded !== label
+  const sk = skeleton(decoded, true)
+  const skn = skeleton(n, true)
+  if (idn && skeleton(decoded) === skeleton(n)) return 'punycode'
+  if (k.filled && label.replace(/-/g, '') === n.replace(/-/g, '')) return 'homoglyph'
+  if (n.length >= 6 && distanceIsOne(decoded, n)) return idn ? 'punycode' : 'typo'
+  if (skeleton(decoded, k.filled) === skeleton(n, k.filled)) return idn ? 'punycode' : 'homoglyph'
+  const at = sk.indexOf(skn)
+  const rest = at < 0 ? '' : (sk.slice(0, at) + sk.slice(at + skn.length)).replace(/\d/g, '')
+  if (rest && LURE.test(rest)) return idn ? 'punycode' : 'lure'
   return null
 }
 

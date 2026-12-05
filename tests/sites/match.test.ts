@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account } from '../../src/otp/account'
-import { chipAccounts, suggestions } from '../../src/sites/match'
+import { chipAccounts, chooseAccount, suggestions } from '../../src/sites/match'
 
 let n = 0
 const acc = (o: Partial<Account>): Account => ({
@@ -15,6 +15,13 @@ describe('chipAccounts', () => {
     const sub = acc({ sites: ['mail.example.com'] })
     expect(ids(chipAccounts([parent, sub], 'https://mail.example.com/').matches)).toEqual([sub.id])
     expect(ids(chipAccounts([parent, sub], 'https://www.example.com/').matches)).toEqual([parent.id])
+  })
+  it('measures specificity without the wildcard prefix', () => {
+    const w = acc({ sites: ['*.example.com'] })
+    const p = acc({ sites: ['example.com'] })
+    const sub = acc({ sites: ['a.example.com'] })
+    expect(ids(chipAccounts([w, p], 'https://example.com').matches).sort()).toEqual([w.id, p.id].sort())
+    expect(ids(chipAccounts([w, sub], 'https://a.example.com').matches)).toEqual([sub.id])
   })
   it('does not match a look-alike suffix', () => {
     const a = acc({ sites: ['example.com'] })
@@ -60,5 +67,23 @@ describe('suggestions', () => {
   it('lets a service name contained in the base name match', () => {
     const a = acc({ issuer: 'git' })
     expect(ids(suggestions([a], 'https://mygithub.com'))).toEqual([a.id])
+  })
+})
+
+describe('chooseAccount', () => {
+  const s = ['example.com']
+  it('picks the only bound account', () => {
+    const a = acc({ sites: s })
+    expect(chooseAccount([a, acc({ issuer: 'example' })], 'https://example.com', {})).toBe(a)
+  })
+  it('picks the most filled of several, or none without history', () => {
+    const a = acc({ sites: s })
+    const b = acc({ sites: s })
+    expect(chooseAccount([a, b], 'https://example.com', { [a.id]: 1, [b.id]: 3 })).toBe(b)
+    expect(chooseAccount([a, b], 'https://example.com', {})).toBeNull()
+  })
+  it('never falls back to names or history when nothing is bound', () => {
+    const a = acc({ issuer: 'Example' })
+    expect(chooseAccount([a], 'https://example.com', { [a.id]: 5 })).toBeNull()
   })
 })

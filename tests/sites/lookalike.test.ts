@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Account } from '../../src/otp/account'
+import { domainToASCII } from 'node:url'
 import { lookalikeRisk } from '../../src/sites/lookalike'
 
 const acc = (o: Partial<Account>): Account => ({
@@ -47,5 +48,24 @@ describe('lookalikeRisk', () => {
   it('treats a hyphen difference as homoglyph when the account was filled there', () => {
     const a = acc({ issuer: 'Foo' })
     expect(lookalikeRisk('https://my-bank.com', a, { filledHosts: ['mybank.org'] })?.kind).toBe('homoglyph')
+  })
+  it('sees through IDN and look-alike characters in typo and lure checks', () => {
+    const ms = acc({ issuer: 'Microsoft' })
+    for (const u of ['xn--pypal-login-yij.com', 'xn--paypal-gpf.com', 'paypa1-login.com', domainToASCII('paypalж.com')])
+      expect(lookalikeRisk('https://' + u, paypal), u).not.toBeNull()
+    expect(lookalikeRisk('https://xn--mcrosoft-tkb.com', ms)).not.toBeNull()
+    expect(lookalikeRisk('https://app1e-login.com', acc({ issuer: 'Apple' }))?.kind).toBe('lure')
+    expect(lookalikeRisk('https://e8ay.com', acc({ issuer: 'eBay' }))?.kind).toBe('homoglyph')
+  })
+  it('flags the brand name or domain under a hosting platform', () => {
+    for (const u of ['paypal.github.io', 'paypal.netlify.app', 'paypal.com.paypal.github.io'])
+      expect(lookalikeRisk('https://' + u, paypal)?.kind, u).toBe('embedded')
+    expect(lookalikeRisk('https://paypal.github.io', acc({ issuer: 'PayPal', sites: ['paypal.github.io'] }))).toBeNull()
+  })
+  it('does not whitelist a whole public suffix', () => {
+    const a = acc({ issuer: 'My Bank', sites: ['mybank.ne.kr'] })
+    expect(lookalikeRisk('https://paypal-login.ne.kr', paypal)?.kind).toBe('lure')
+    expect(lookalikeRisk('https://other.ne.kr', a)).toBeNull()
+    expect(lookalikeRisk('https://mybnk.ne.kr', a)?.kind).toBe('typo')
   })
 })

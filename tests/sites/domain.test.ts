@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { siteOf } from '../../src/sites/domain'
+import { registrable, siteOf } from '../../src/sites/domain'
 
 describe('siteOf', () => {
   it('returns the registrable domain', () => {
@@ -14,5 +14,12 @@ describe('siteOf', () => {
   it('has no site for non-web, single-label, IP and unparseable input', () => {
     for (const u of ['http://localhost', 'ftp://example.com', 'chrome://settings', 'https://192.168.0.1', 'https://[::1]/', 'nope', ''])
       expect(siteOf(u)).toBeNull()
+  })
+  it('uses more suffixes and never returns a bare suffix', () => {
+    expect(registrable('x.ne.kr')).toBe('x.ne.kr')
+    expect(registrable('a.b.example.ck')).toBe('b.example.ck')
+    expect(registrable('ne.kr')).toBeNull()
+    expect(registrable('co.uk')).toBeNull()
+    expect(registrable('github.io')).toBeNull()
   })
 })
