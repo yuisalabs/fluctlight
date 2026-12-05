@@ -64,7 +64,8 @@ function migrationEntries(link: string): Entry[] {
       const hash = ALGOS[((get(4) as number | undefined) ?? 0) as keyof typeof ALGOS]
       const digits = DIGITS[(get(5) as number | undefined) ?? 0]
       const type = (get(6) as number | undefined) ?? 0
-      if (!(secret instanceof Uint8Array) || !hash || !digits || type > 2) return { rejected: 'bad-field' }
+      if (!hash || type > 2) return { rejected: 'unsupported' }
+      if (!(secret instanceof Uint8Array) || !digits) return { rejected: 'bad-field' }
       return draftOf({
         kind: type === 1 ? 'hotp' : 'totp',
         issuer, name, secret, hash, digits, period: 30,

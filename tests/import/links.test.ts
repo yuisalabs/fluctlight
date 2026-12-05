@@ -22,7 +22,7 @@ describe('Google Authenticator migration', () => {
     ])
     expect(r.failures.map((f) => [f.source, f.reason])).toEqual([
       ['google-migration.txt #3', 'bad-field'],
-      ['google-migration.txt #4', 'bad-field'],
+      ['google-migration.txt #4', 'unsupported'],
     ])
   })
 

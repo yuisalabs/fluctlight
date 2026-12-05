@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { b32, P1, P2, P3, run } from './helpers'
+import { b32, P1, P2, P3, run, runText } from './helpers'
 
 const reasons = (r: Awaited<ReturnType<typeof run>>) => r.failures.map((f) => [f.source, f.reason])
 
@@ -89,5 +89,15 @@ describe('Proton Authenticator', () => {
 
   it('asks for an unencrypted export', async () => {
     expect((await run('proton-encrypted.json')).failures).toEqual([{ source: 'proton-encrypted.json', reason: 'needs-unencrypted-export', app: 'Proton Authenticator' }])
+  })
+})
+
+describe('FreeOTP 1.x hostile input', () => {
+  it('handles about 2 MB of unclosed string tags quickly', async () => {
+    const text = `<map>${'<string name="a">x'.repeat(120_000)}</map>`
+    const start = performance.now()
+    const r = await runText('hostile.xml', text)
+    expect(performance.now() - start).toBeLessThan(1000)
+    expect(r.drafts).toEqual([])
   })
 })

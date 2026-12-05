@@ -2,3 +2,4 @@ node_modules
 dist-chrome
 dist-firefox
 *.zip
+!tests/fixtures/*.zip

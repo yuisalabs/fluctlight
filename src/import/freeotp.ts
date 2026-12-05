@@ -29,11 +29,10 @@ const tokenId = (t: unknown) =>
 
 /** Stable sort by position in the stored order; unlisted keys go last. */
 function inOrder<T>(items: T[], keyOf: (t: T) => string, order: unknown[]): T[] {
-  const rank = (t: T) => {
-    const i = order.indexOf(keyOf(t))
-    return i < 0 ? Infinity : i
-  }
-  return items.map((t, i) => ({ t, i })).sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i).map((x) => x.t)
+  const pos = new Map<unknown, number>()
+  order.forEach((k, i) => pos.has(k) || pos.set(k, i))
+  const rank = (t: T) => pos.get(keyOf(t)) ?? Infinity
+  return items.map((t, i) => ({ t, i, r: rank(t) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.t)
 }
 
 registerReader({
@@ -57,7 +56,7 @@ registerReader({
   read: ({ text }) => {
     if (!/<\/map>/.test(text)) throw new FileFailure('corrupt')
     const values = new Map<string, string>()
-    for (const m of text.matchAll(/<string\s+name="([^"]*)"\s*>([\s\S]*?)<\/string>/g)) values.set(unescapeXml(m[1]), unescapeXml(m[2]))
+    for (const m of text.matchAll(/<string\s+name="([^"]*)"\s*>([^<]*)<\/string>/g)) values.set(unescapeXml(m[1]), unescapeXml(m[2]))
     let order: unknown[] = []
     try {
       order = list(JSON.parse(values.get('tokenOrder') ?? '[]'))
