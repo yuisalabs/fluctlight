@@ -21,7 +21,8 @@ const classicContent = (): Plugin => ({
   name: 'classic-content-script',
   generateBundle(_, bundle) {
     const c = bundle['content.js']
-    if (c?.type === 'chunk' && (c.imports.length || c.dynamicImports.length || c.exports.length))
+    if (c?.type !== 'chunk') this.error('content.js was not emitted')
+    else if (c.imports.length || c.dynamicImports.length || c.exports.length)
       this.error('content.js must be self-contained: no imports, dynamic imports or exports')
   },
 })

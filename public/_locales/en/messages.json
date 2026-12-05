@@ -55,24 +55,13 @@
   "chipProduct": {
     "message": "xthenticator"
   },
-  "chipYes": {
-    "message": "Yes"
-  },
-  "chipNo": {
-    "message": "No"
-  },
   "chipLookalike": {
     "message": "This site looks like the account's service but is not. The code was not filled."
   },
   "chipFailed": {
     "message": "Could not fill the code. Try from the xthenticator popup."
   },
-  "chipRemember": {
-    "message": "Remember this site for $NAME$?",
-    "placeholders": {
-      "name": {
-        "content": "$1"
-      }
-    }
+  "chipConfirm": {
+    "message": "Confirm this in the xthenticator window."
   }
 }

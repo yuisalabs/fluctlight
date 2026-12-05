@@ -2,7 +2,7 @@ import type { ChipAccount, ChipFillResult, ChipList } from '../background/chip'
 import { findTargets, type Target } from './fields'
 
 type Chip = { target: Target; host: HTMLElement; button: HTMLButtonElement; field: HTMLInputElement; cache?: { at: number; reply: ChipList | null } }
-type View = { k: 'locked' } | { k: 'list'; matches: ChipAccount[]; others: ChipAccount[] | null } | { k: 'remember'; account: ChipAccount }
+type View = { k: 'locked' } | { k: 'list'; matches: ChipAccount[]; others: ChipAccount[] | null }
 type Panel = { chip: Chip; host: HTMLElement; mount: HTMLElement; style: string; at: number; enter?: () => void }
 
 const SIZE = 20
@@ -11,6 +11,19 @@ const RESCAN = 300
 const QUIET = 500
 const DWELL = 500
 const WATCHED = ['type', 'autocomplete', 'name', 'id', 'maxlength', 'hidden', 'style', 'class', 'disabled', 'readonly', 'inputmode', 'pattern']
+// Computed styles that let a page hide, dim, mask, blend or move the panel; the value is the neutral one.
+const CLEAN: [string, string][] = [
+  ['opacity', '1'],
+  ['filter', 'none'],
+  ['clipPath', 'none'],
+  ['visibility', 'visible'],
+  ['maskImage', 'none'],
+  ['mixBlendMode', 'normal'],
+  ['transform', 'none'],
+  ['transformStyle', 'flat'],
+  ['perspective', 'none'],
+  ['contentVisibility', 'visible'],
+]
 const t = (key: string, ...subs: string[]) => chrome.i18n.getMessage(key, subs)
 
 const CSS = `
@@ -178,14 +191,16 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
   }
 
   const clean = (n: Element) => {
-    const s = getComputedStyle(n)
-    return (s.opacity || '1') === '1' && (s.filter || 'none') === 'none' && (s.clipPath || 'none') === 'none' && (s.visibility || 'visible') === 'visible'
+    const s = getComputedStyle(n) as unknown as Record<string, string | undefined>
+    return CLEAN.every(([k, d]) => (s[k] || d) === d)
   }
-  const has = (sel: string) => {
+  // A selector the browser cannot parse counts as covered: when in doubt, do nothing.
+  const covered = () => {
+    if (document.fullscreenElement) return true
     try {
-      return !!document.querySelector(sel)
+      return !!document.querySelector(':modal') || !!document.querySelector(':popover-open')
     } catch {
-      return false
+      return true
     }
   }
 
@@ -200,7 +215,7 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
       clean(de) &&
       clean(p.host) &&
       n.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false &&
-      !has(':modal, :popover-open, :fullscreen')
+      !covered()
     if (ok) f()
     else close()
   }
@@ -225,13 +240,6 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
     if (v.k === 'locked') {
       initial = button(t('chipOpen'), () => (close(), void send({ t: 'chip-open' })))
       body.append(initial)
-    } else if (v.k === 'remember') {
-      const done = async (yes: boolean) => {
-        if (yes) await send({ t: 'chip-remember', id: v.account.id })
-        if (panel === p) close(true)
-      }
-      initial = button(t('chipYes'), () => void done(true))
-      body.append(el('p', { class: 'note' }, t('chipRemember', label(v.account))), initial, button(t('chipNo'), () => void done(false)))
     } else {
       const fromOthers = !v.matches.length
       const items = fromOthers ? (v.others ?? []) : v.matches
@@ -244,7 +252,8 @@ export function startChip(trusted: (e: Event) => boolean = (e) => e.isTrusted): 
       const pick = async (a: ChipAccount) => {
         const r = await send<ChipFillResult>({ t: 'chip-fill', id: a.id })
         if (panel !== p) return
-        if (r === 'filled') return fromOthers && window === window.top ? draw({ k: 'remember', account: a }, true) : close(true)
+        if (r === 'filled') return close(true)
+        if (r === 'needs-confirm') return warn(t('chipConfirm'))
         if (r === 'locked') return draw({ k: 'locked' }, true)
         warn(t(r === 'lookalike' ? 'chipLookalike' : 'chipFailed'))
       }

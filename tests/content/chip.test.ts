@@ -29,6 +29,8 @@ afterEach(() => {
   stop?.()
   vi.restoreAllMocks()
   vi.useRealTimers()
+  document.documentElement.removeAttribute('style')
+  Reflect.deleteProperty(document, 'fullscreenElement')
 })
 
 it('closed shadow root', () => {
@@ -72,15 +74,13 @@ it('synthetic key presses are ignored by default', async () => {
   expect(hosts()).toHaveLength(2)
 })
 
-it('others list: search filters and a pick from it asks to remember the site', async () => {
+it('others list: search filters, and a pick shows that confirmation happens elsewhere', async () => {
   send.mockImplementation(async (m: { t: string }) => ({
     ok: true,
     value:
       m.t === 'chip-list'
         ? { locked: false, matches: [], others: [{ id: 'x', issuer: 'Alpha', name: '' }, { id: 'y', issuer: 'Beta', name: '' }] }
-        : m.t === 'chip-fill'
-          ? 'filled'
-          : true,
+        : 'needs-confirm',
   }))
   stop = startChip(() => true)
   input().focus()
@@ -91,10 +91,9 @@ it('others list: search filters and a pick from it asks to remember the site', a
   expect([...panelRoot().querySelectorAll('li')].map((l) => l.textContent)).toEqual(['BBeta'])
   await dwell()
   panelRoot().querySelector('li')!.click()
-  await vi.waitFor(() => expect(panelRoot().textContent).toContain('chipRemember'))
-  await dwell()
-  panelRoot().querySelector('button')!.click()
-  await vi.waitFor(() => expect(send).toHaveBeenCalledWith({ t: 'chip-remember', id: 'y' }))
+  await vi.waitFor(() => expect(send).toHaveBeenCalledWith({ t: 'chip-fill', id: 'y' }))
+  await vi.waitFor(() => expect((panelRoot().querySelector('[role=alert]') as HTMLElement).textContent).toBe('chipConfirm'))
+  expect(hosts()).toHaveLength(2)
 })
 
 it('locked vault shows one open button', async () => {
@@ -173,4 +172,31 @@ it('a click right after the panel is drawn is ignored, a later one fills', async
   await dwell()
   panelRoot().querySelector('li')!.click()
   await vi.waitFor(() => expect(fills()).toHaveLength(1))
+})
+
+it('a click is refused while an element is fullscreen or the browser cannot tell what covers the panel', async () => {
+  await openPanel()
+  Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => document.body })
+  panelRoot().querySelector('li')!.click()
+  expect(fills()).toHaveLength(0)
+  expect(hosts()).toHaveLength(1)
+})
+
+it('a thrown selector counts as covered', async () => {
+  await openPanel()
+  const query = document.querySelector.bind(document)
+  vi.spyOn(document, 'querySelector').mockImplementation((s: string) => {
+    if (s === ':popover-open') throw new SyntaxError('unsupported')
+    return query(s)
+  })
+  panelRoot().querySelector('li')!.click()
+  expect(fills()).toHaveLength(0)
+})
+
+it('a mask or transform on the document makes the click do nothing', async () => {
+  await openPanel()
+  document.documentElement.style.setProperty('mask-image', 'linear-gradient(transparent, transparent)')
+  document.documentElement.style.setProperty('transform', 'translateZ(1px)')
+  panelRoot().querySelector('li')!.click()
+  expect(fills()).toHaveLength(0)
 })

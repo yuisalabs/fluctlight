@@ -18,6 +18,7 @@ import {
   updateAccountsWithOneTimeKey,
 } from '../vault/store'
 import { captureTab } from './capture'
+import { cancelChipFill, confirmChipFill, getChipConfirm, rememberChipSite } from './chip'
 import { scheduleClear } from './clipboard'
 import { clockOffset } from './clock'
 import { AccountMissingError, fill } from './fill'
@@ -180,6 +181,10 @@ const handlers: { [K in Request['t']]: (m: Msg) => Promise<Replies[K]> } = {
   'run-pending-fill': () => runPendingFill(),
   'drop-pending-fill': () => done(dropPendingFill()),
   'schedule-clear': (m) => done(scheduleClear(need<string>(typeof m.hash === 'string' && /^[0-9a-f]{64}$/.test(m.hash), m.hash))),
+  'get-chip-confirm': (m) => getChipConfirm(text(m.parkId)),
+  'confirm-chip-fill': (m) => confirmChipFill(text(m.parkId)),
+  'cancel-chip-fill': (m) => cancelChipFill(text(m.parkId)),
+  'remember-chip-site': (m) => rememberChipSite(need<number>(Number.isInteger(m.tabId), m.tabId), text(m.accountId)),
   capture: (m) => done(captureTab(text(m.token))),
   'current-tab': async () => {
     const tab = await activeTab()

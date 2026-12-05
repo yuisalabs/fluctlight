@@ -60,6 +60,11 @@ async function createWindow(): Promise<void> {
   await chrome.storage.session.set({ detachedWindow: win?.id })
 }
 
+// Extension-owned confirmation for a chip pick; separate from the detached window so it never reuses or hides behind it.
+export async function openConfirmWindow(parkId: string): Promise<void> {
+  await chrome.windows.create({ url: chrome.runtime.getURL(`${UI_PAGE}?view=confirm#confirm-chip/${parkId}`), type: 'popup', focused: true, width: 400, height: 320 })
+}
+
 // Rapid double clicks share one in-flight open, so they still produce one window.
 export function openWindow(): Promise<void> {
   opening ??= createWindow().finally(() => (opening = null))

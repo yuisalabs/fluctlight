@@ -3,6 +3,7 @@ import { b64, unb64 } from '../crypto/aead'
 import type { Account, AccountDraft } from '../otp/account'
 import type { Settings } from '../settings'
 import type { LockTiming } from '../vault/autolock'
+import type { ChipConfirm, FillOutcome } from './chip'
 import type { FillResult } from './fill'
 import type { History } from './history'
 
@@ -43,6 +44,10 @@ export type Replies = {
   'run-pending-fill': FillResult | null
   'drop-pending-fill': null
   'schedule-clear': null
+  'get-chip-confirm': ChipConfirm | null
+  'confirm-chip-fill': FillOutcome
+  'cancel-chip-fill': null
+  'remember-chip-site': boolean
   capture: null
   'current-tab': { tabId: number; windowId: number; url: string | null } | null
 }
@@ -67,6 +72,9 @@ export type Request =
   // The view hashes what it copied; the code itself never reaches the background.
   | { t: 'schedule-clear'; hash: string }
   | { t: 'capture'; token: string }
+  // The extension window that confirms a chip pick: ids and names only, single use.
+  | { t: 'get-chip-confirm' | 'confirm-chip-fill' | 'cancel-chip-fill'; parkId: string }
+  | { t: 'remember-chip-site'; tabId: number; accountId: string }
 
 export type Reply<T extends Request['t']> = Replies[T]
 export type Response<V = unknown> = { ok: true; value: V } | { ok: false; error: string }
