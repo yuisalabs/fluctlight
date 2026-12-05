@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { base32Decode } from '../../src/otp/base32'
 import { generateCode } from '../../src/otp/codes'
 
 const enc = new TextEncoder()
@@ -31,6 +32,12 @@ describe('generateCode', () => {
     expect(await steam(59_000)).toBe('PV9M4')
     expect(await steam(1_111_111_109_000)).toBe('PY4YB')
     expect(await steam(1_234_567_890_000)).toBe('VHHQY')
+  })
+
+  // Published vector from KeePassXC tests/TestTotp.cpp (Steam secret, base32).
+  it('matches a published Steam vector', async () => {
+    const secret = base32Decode('63BEDWCQZKTQWPESARIERL5DTTQFCJTK')
+    expect(await generateCode({ ...base, kind: 'steam', secret }, 1_511_200_518_000)).toBe('FR8RV')
   })
 
   it('ignores stored parameters for Battle.net: 8 digits, SHA-1, 30 s', async () => {

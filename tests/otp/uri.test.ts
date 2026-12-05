@@ -34,6 +34,11 @@ describe('parseOtpUri', () => {
     expect(parseOtpUri(`otpauth://totp/Steam:x?secret=${S}&digits=5`)).toMatchObject(fixed)
   })
 
+  it('does not turn hotp links into steam', () => {
+    expect(parseOtpUri(`otpauth://hotp/x?secret=${S}&encoder=steam`)).toMatchObject({ kind: 'hotp' })
+    expect(parseOtpUri(`otpauth://hotp/Steam:x?secret=${S}&digits=6`)).toMatchObject({ kind: 'hotp' })
+  })
+
   it('honours secret prefixes', () => {
     expect(parseOtpUri(`otpauth://totp/x?secret=blz-${S}`)).toMatchObject({ kind: 'battle', digits: 8, period: 30, hash: 'SHA-1' })
   })
@@ -67,6 +72,7 @@ describe('toOtpUri', () => {
     acc({ kind: 'steam', hash: 'SHA-1', digits: 6, period: 30 }),
     acc({ kind: 'battle', hash: 'SHA-1', digits: 8, period: 30 }),
     acc({ issuer: '' }),
+    acc({ issuer: '', name: 'a:b' }),
   ])('round-trips $kind', (a) => {
     const d = parseOtpUri(toOtpUri(a))
     expect(d).toMatchObject({ kind: a.kind, issuer: a.issuer, name: a.name, hash: a.hash, digits: a.digits, period: a.period })

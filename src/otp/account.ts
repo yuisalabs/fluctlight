@@ -17,6 +17,7 @@ export type Account = {
   sites: string[]
   createdAt: number
   updatedAt: number
+  lastUsedAt?: number
   trashedAt?: number
 }
 

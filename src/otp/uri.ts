@@ -53,8 +53,8 @@ export function parseOtpUri(uri: string): AccountDraft {
   const { kind: prefixKind, secret } = readSecretText(secretText)
 
   const rawDigits = params.get('digits')
-  const steamLike = type === 'steam' || params.get('encoder')?.toLowerCase() === 'steam' ||
-    (issuer.toLowerCase() === 'steam' && rawDigits === '5')
+  const steamLike = type === 'steam' || (type === 'totp' && params.get('encoder')?.toLowerCase() === 'steam') ||
+    (type === 'totp' && issuer.toLowerCase() === 'steam' && rawDigits === '5')
   const kind: OtpKind = prefixKind ?? (steamLike ? 'steam' : type)
   if (kind === 'steam' || kind === 'battle') return { kind, issuer, name, secret, ...FIXED_PARAMS[kind] }
 
@@ -72,7 +72,8 @@ export function parseOtpUri(uri: string): AccountDraft {
 
 export function toOtpUri(acc: Account): string {
   const enc = encodeURIComponent
-  const label = acc.issuer ? `${enc(acc.issuer)}:${enc(acc.name)}` : enc(acc.name)
+  // A leading colon keeps a colon in the name from being read as an issuer separator.
+  const label = acc.issuer || acc.name.includes(':') ? `${enc(acc.issuer)}:${enc(acc.name)}` : enc(acc.name)
   const b32 = base32Encode(acc.secret).replace(/=+$/, '')
   const q = [`secret=${acc.kind === 'battle' ? 'blz-' : ''}${b32}`]
   if (acc.issuer) q.push(`issuer=${enc(acc.issuer)}`)
