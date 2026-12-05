@@ -9,11 +9,13 @@ export type ImportFailure =
   | 'needs-unencrypted-export'
   | 'manifest-file'
   | 'too-large'
+  | 'needs-password'
 
 export type ImportFile = { name: string; bytes: Uint8Array; text: string; json: unknown }
 export type Rejected = { rejected: ImportFailure }
 export type Entry = AccountDraft | Rejected
-export type AskPassword = () => Promise<string | null>
+/** `wrong` is true when the previous password for this file did not open it. */
+export type AskPassword = (wrong?: boolean) => Promise<string | null>
 
 export type Reader = {
   app: string
@@ -38,4 +40,11 @@ export function registerReader(r: Reader): void {
   readers.push(r)
 }
 
-export const findReader = (f: ImportFile) => readers.find((r) => r.match(f))
+export const findReader = (f: ImportFile) =>
+  readers.find((r) => {
+    try {
+      return r.match(f)
+    } catch {
+      return false
+    }
+  })

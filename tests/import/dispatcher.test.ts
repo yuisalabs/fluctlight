@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { importFile } from '../../src/import'
+import { importFile, registerReader } from '../../src/import'
 import { noPassword, runText } from './helpers'
 
 describe('importFile', () => {
@@ -18,5 +18,10 @@ describe('importFile', () => {
     expect((await runText('x.txt', 'hello world')).failures).toEqual([{ source: 'x.txt', reason: 'unsupported' }])
     expect((await runText('x.json', '{"hello": 1}')).failures).toEqual([{ source: 'x.json', reason: 'unsupported' }])
     expect((await runText('empty.txt', '')).failures[0].reason).toBe('unsupported')
+  })
+
+  it('treats a throwing matcher as no match', async () => {
+    registerReader({ app: 'Broken', match: () => { throw new Error('boom') }, read: () => [] })
+    expect((await runText('x.txt', 'hello world')).failures).toEqual([{ source: 'x.txt', reason: 'unsupported' }])
   })
 })

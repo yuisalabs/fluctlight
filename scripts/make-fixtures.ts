@@ -297,3 +297,5 @@ json('2fa-authenticator-plain.json', {
     { id: 'id4', name: 'x', issuer: 'Odd', secret: B32, algorithm: 'SHA224', digits: 6, period: 30, createdAt: 4 },
   ],
 })
+
+await import('./make-encrypted-fixtures')
