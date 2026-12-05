@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render } from 'solid-js/web'
+import { createStore, type SetStoreFunction } from 'solid-js/store'
 import type { Request, ViewState, WireAccount } from '../../src/background/protocol'
 
 const send = vi.fn()
@@ -38,10 +39,15 @@ const wire = (id: string, over: Partial<WireAccount> = {}): WireAccount => ({
 let replies: Record<string, (r: Request & Record<string, unknown>) => unknown>
 let root: HTMLDivElement
 let dispose: (() => void) | undefined
-const changes = { vault: 0, settings: 0, history: 0, clock: 0 }
+type Changes = { vault: number; settings: number; history: number; clock: number }
+let setChanges: SetStoreFunction<Changes>
 const mount = (f: () => unknown, kind: 'popup' | 'window' = 'popup') => {
   root = document.body.appendChild(document.createElement('div'))
-  dispose = render(() => <ViewContext.Provider value={{ kind, changes }}>{f() as never}</ViewContext.Provider>, root)
+  dispose = render(() => {
+    const [changes, set] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0 })
+    setChanges = set
+    return <ViewContext.Provider value={{ kind, changes }}>{f() as never}</ViewContext.Provider>
+  }, root)
 }
 const settle = async () => {
   for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0))
@@ -306,4 +312,73 @@ it('row menu: first item focused on open, arrows wrap, Escape returns focus to t
   key('Escape')
   expect(document.activeElement).toBe(trigger)
   expect(root.querySelector('[role=menu]')).toBeNull()
+})
+
+it('list: copying and refreshes update rows in place; focus stays and the code never blanks', async () => {
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true })
+  let used = 0
+  replies.accounts = () => [wire('GitHub', { sites: ['github.com'], lastUsedAt: used }), wire('Other')]
+  replies['schedule-clear'] = () => null
+  replies['record-copy'] = () => ((used = Date.now()), null)
+  mount(() => <List hasRecoveryCode go={() => {}} />)
+  await settle()
+  const btn = root.querySelector('.row-copy') as HTMLButtonElement
+  const seen: string[] = []
+  const watch = new MutationObserver(() => root.querySelectorAll('.row-code').forEach((c) => seen.push(c.textContent!)))
+  watch.observe(root, { subtree: true, childList: true, characterData: true })
+  btn.focus()
+  btn.click()
+  await settle()
+  setChanges('vault', (n) => n + 1)
+  setChanges('history', (n) => n + 1)
+  window.dispatchEvent(new Event('focus'))
+  await settle()
+  watch.disconnect()
+  expect(root.querySelector('.row-copy')).toBe(btn)
+  expect(document.activeElement).toBe(btn)
+  expect(seen).not.toContain('–')
+})
+
+it('list: turning clock correction off re-reads the offset, so codes use device time', async () => {
+  const { generateCode } = await import('../../src/otp/codes')
+  const { fromWire } = await import('../../src/background/protocol')
+  const { formatCode } = await import('../../src/ui/list-logic')
+  const w = wire('Solo')
+  replies.accounts = () => [w]
+  replies.clock = () => 3_600_000
+  mount(() => <List hasRecoveryCode go={() => {}} />)
+  await settle()
+  const code = () => root.querySelector('.row-code')!.textContent
+  expect(code()).toBe(formatCode(await generateCode(fromWire(w), Date.now() + 3_600_000)))
+  replies.clock = () => 0
+  setChanges('settings', (n) => n + 1)
+  await settle()
+  expect(code()).toBe(formatCode(await generateCode(fromWire(w), Date.now())))
+})
+
+it('list: the pending fill reports a vanished request and maps its own errors', async () => {
+  replies.accounts = () => [wire('GitHub', { sites: ['github.com'] })]
+  replies.fill = () => {
+    throw new RequestError('SiteAccessError')
+  }
+  replies['park-fill'] = () => null
+  replies['run-pending-fill'] = () => null
+  ;(globalThis as { chrome?: unknown }).chrome = { permissions: { request: async () => true } }
+  mount(() => <List hasRecoveryCode go={() => {}} />)
+  await settle()
+  const start = async () => {
+    ;(root.querySelector('[aria-haspopup=menu]') as HTMLButtonElement).click()
+    await settle()
+    button('Fill code on this page')!.click()
+    await settle()
+    button('Allow on github.com')!.click()
+    await settle()
+  }
+  await start()
+  expect(root.querySelector('.notice [role=status]')!.textContent).toBe('The code may not have been filled. Check the page and try again if needed.')
+  replies['run-pending-fill'] = () => {
+    throw new RequestError('SiteAccessError')
+  }
+  await start()
+  expect(alerts()).toContain('xthenticator needs access to this site to fill the code.')
 })

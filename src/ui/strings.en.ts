@@ -105,6 +105,7 @@ export const strings = {
   'fill.restricted': 'Codes cannot be filled on this page.',
   'fill.access': 'xthenticator needs access to this site to fill the code.',
   'fill.allow': 'Allow on {host}',
+  'fill.pendingGone': 'The code may not have been filled. Check the page and try again if needed.',
   'fill.refused': 'The code was not filled because access was not allowed.',
   'fill.locked': 'xthenticator is locked. Unlock it and try again.',
   'fill.missing': 'This account no longer exists.',

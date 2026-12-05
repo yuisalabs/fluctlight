@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import { For, Index, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { send } from '../../background/client'
 import { filledHosts, hostUsage, trustedFor } from '../../background/history'
 import { normalizeSites } from '../../accounts/sites'
@@ -33,6 +33,7 @@ const FILL_ERRORS: Record<string, Key> = {
   AccountMissingError: 'fill.missing',
   TabChangedError: 'fill.changed',
   SiteMismatchError: 'fill.mismatch',
+  SiteAccessError: 'fill.access',
 }
 
 export function List(props: { hasRecoveryCode: boolean; go: (p: Page) => void }) {
@@ -40,8 +41,9 @@ export function List(props: { hasRecoveryCode: boolean; go: (p: Page) => void })
   const accounts = useAccounts()
   const settings = fetched(() => view.changes.settings, () => send({ t: 'settings' }))
   const history = fetched(() => view.changes.history, () => send({ t: 'history' }))
-  const offset = fetched(() => view.changes.clock, () => send({ t: 'clock' }))
-  const [tab, setTab] = createSignal<Tab | null>(null)
+  // Turning clock correction off arrives as a settings change, not a clock change.
+  const offset = fetched(() => (view.changes.clock, view.changes.settings), () => send({ t: 'clock' }))
+  const [tab, setTab] = createSignal<Tab | null>(null, { equals: (a, b) => a?.tabId === b?.tabId && a?.url === b?.url })
   const [query, setQuery] = createSignal('')
   const [now, setNow] = createSignal(Date.now())
   const [notice, setNotice] = createSignal<Notice | null>(null)
@@ -74,6 +76,7 @@ export function List(props: { hasRecoveryCode: boolean; go: (p: Page) => void })
     const h = history.value()
     return url ? suggestions(live(), url, h ? hostUsage(h, url) : undefined) : []
   })
+  const byId = createMemo(() => new Map(live().map((a) => [a.id, a])))
   const shown = createMemo(() => sections(accounts.value() ?? [], query(), suggested()))
 
   const risk = (url: string, a: Account) => {
@@ -130,7 +133,9 @@ export function List(props: { hasRecoveryCode: boolean; go: (p: Page) => void })
         return fail('fill.refused')
       }
       const r = await send({ t: 'run-pending-fill' })
+      // null: expired, the tab moved on, or the background already ran it when access arrived.
       if (r) filled(r)
+      else say({ text: t('fill.pendingGone'), alert: false })
     }).catch((e) => fail(FILL_ERRORS[reason(e)] ?? 'fill.failed'))
   }
 
@@ -214,35 +219,40 @@ export function List(props: { hasRecoveryCode: boolean; go: (p: Page) => void })
       <Show when={accounts.value() && !shown().length}>
         <p class="hint">{query().trim() ? t('list.noMatch') : t('list.empty')}</p>
       </Show>
-      <For each={shown()}>
+      {/* Sections by position and rows by id, so refreshes update rows in place instead of rebuilding them (focus stays put). */}
+      <Index each={shown()}>
         {(s) => (
           <section class="group">
-            <h2>{title(s)}</h2>
+            <h2>{title(s())}</h2>
             <ul class="rows">
-              <For each={s.accounts}>
-                {(a) => (
-                  <Row
-                    account={a}
-                    now={now() + (offset.value() ?? 0)}
-                    highlight={s.kind === 'matches'}
-                    copied={copied() === a.id}
-                    copy={(code) => void copy(a, code)}
-                    next={() => action(send({ t: 'next-counter', id: a.id }))}
-                    menu={[
-                      { label: t('row.fill'), run: () => void fill(a) },
-                      { label: t('row.edit'), run: () => props.go({ name: 'edit', id: a.id }) },
-                      { label: t(a.pinned ? 'row.unpin' : 'row.pin'), run: () => action(send({ t: 'pin', ids: [a.id], pinned: !a.pinned })) },
-                      { label: t('row.trash'), run: () => action(send({ t: 'trash', ids: [a.id] })) },
-                    ]}
-                  >
-                    <Show when={prompt()?.id === a.id && prompt()}>{(p) => <PromptBox prompt={p()} close={() => setPrompt(null)} />}</Show>
-                  </Row>
+              <For each={s().accounts.map((a) => a.id)}>
+                {(id) => (
+                  <Show when={byId().get(id)}>
+                    {(a) => (
+                      <Row
+                        account={a()}
+                        now={now() + (offset.value() ?? 0)}
+                        highlight={s().kind === 'matches'}
+                        copied={copied() === id}
+                        copy={(code) => void copy(a(), code)}
+                        next={() => action(send({ t: 'next-counter', id }))}
+                        menu={[
+                          { label: t('row.fill'), run: () => void fill(a()) },
+                          { label: t('row.edit'), run: () => props.go({ name: 'edit', id }) },
+                          { label: t(a().pinned ? 'row.unpin' : 'row.pin'), run: () => action(send({ t: 'pin', ids: [id], pinned: !a().pinned })) },
+                          { label: t('row.trash'), run: () => action(send({ t: 'trash', ids: [id] })) },
+                        ]}
+                      >
+                        <Show when={prompt()?.id === id && prompt()}>{(p) => <PromptBox prompt={p()} close={() => setPrompt(null)} />}</Show>
+                      </Row>
+                    )}
+                  </Show>
                 )}
               </For>
             </ul>
           </section>
         )}
-      </For>
+      </Index>
     </section>
   )
 }

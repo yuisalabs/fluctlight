@@ -1,4 +1,4 @@
-import { For, Show, createEffect, createSignal, on, type JSX } from 'solid-js'
+import { Index, Show, createEffect, createSignal, on, type JSX } from 'solid-js'
 import { periodOf, type Account } from '../../otp/account'
 import { generateCode } from '../../otp/codes'
 import { t } from '../i18n'
@@ -43,13 +43,13 @@ function RowMenu(props: { label: string; items: MenuItem[] }) {
       </button>
       <Show when={open()}>
         <div ref={(el) => ((menu = el), queueMicrotask(() => el.querySelector<HTMLElement>('[role=menuitem]')?.focus()))} class="menu" role="menu" aria-label={props.label} onKeyDown={keys}>
-          <For each={props.items}>
+          <Index each={props.items}>
             {(item) => (
-              <button type="button" role="menuitem" tabindex="-1" onClick={() => (close(true), item.run())}>
-                {item.label}
+              <button type="button" role="menuitem" tabindex="-1" onClick={() => (close(true), item().run())}>
+                {item().label}
               </button>
             )}
-          </For>
+          </Index>
         </div>
       </Show>
     </div>
