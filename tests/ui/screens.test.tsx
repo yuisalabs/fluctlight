@@ -53,7 +53,7 @@ it('unlock: forgot link only with a recovery code, footer rule, field focused an
   root.remove()
   mount(() => <Unlock state={{ ...STATE, hasRecoveryCode: true, lockTiming: 'on-close' }} forgot={() => {}} />)
   expect(button('Forgot your password? Use the recovery code')).toBeDefined()
-  expect(root.textContent).toContain('Locks when every xthenticator view is closed.')
+  expect(root.textContent).toContain('Locks when every Fluctlight view is closed.')
 })
 
 it('setup: a short or mismatched password shows an error, clears both fields and creates nothing', async () => {

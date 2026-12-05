@@ -1,24 +1,24 @@
 {
   "extName": {
-    "message": "xthenticator"
+    "message": "Fluctlight"
   },
   "extDescription": {
     "message": "A 2FA authenticator with an encrypted local vault."
   },
   "actionTitle": {
-    "message": "xthenticator"
+    "message": "Fluctlight"
   },
   "commandFill": {
     "message": "Fill the code for the current page"
   },
   "menuFill": {
-    "message": "Fill the code with xthenticator"
+    "message": "Fill the code with Fluctlight"
   },
   "menuCopy": {
     "message": "Copy the code for this site"
   },
   "menuOpenWindow": {
-    "message": "Open xthenticator in a separate window"
+    "message": "Open Fluctlight in a separate window"
   },
   "toastCopied": {
     "message": "Code copied. Paste it into the site."
@@ -32,13 +32,13 @@
     }
   },
   "toastChoose": {
-    "message": "Open xthenticator from the toolbar to choose an account."
+    "message": "Open Fluctlight from the toolbar to choose an account."
   },
   "chipLabel": {
-    "message": "Fill with xthenticator"
+    "message": "Fill with Fluctlight"
   },
   "chipOpen": {
-    "message": "Open xthenticator"
+    "message": "Open Fluctlight"
   },
   "chipNone": {
     "message": "No account for this site."
@@ -53,15 +53,15 @@
     "message": "Click to fill, Escape to close"
   },
   "chipProduct": {
-    "message": "xthenticator"
+    "message": "Fluctlight"
   },
   "chipLookalike": {
     "message": "This site looks like the account's service but is not. The code was not filled."
   },
   "chipFailed": {
-    "message": "Could not fill the code. Try from the xthenticator popup."
+    "message": "Could not fill the code. Try from the Fluctlight popup."
   },
   "chipConfirm": {
-    "message": "Confirm this in the xthenticator window."
+    "message": "Confirm this in the Fluctlight window."
   }
 }

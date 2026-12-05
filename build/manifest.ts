@@ -24,7 +24,7 @@ export function manifestFor(base: ManifestBase, target: Target): object {
     },
     browser_specific_settings: {
       gecko: {
-        id: 'xthenticator@xthenticator.dev',
+        id: 'fluctlight@fluctlight.dev',
         strict_min_version: '153.0',
         data_collection_permissions: { required: ['none'] },
       },

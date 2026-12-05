@@ -8,7 +8,7 @@ const inputs = () => [...document.querySelectorAll('input')]
 
 beforeEach(() => {
   document.body.innerHTML = ''
-  delete (globalThis as Record<string, unknown>).__xthenticatorPin
+  delete (globalThis as Record<string, unknown>).__fluctlightPin
 })
 
 it('fills 6 split single-digit inputs', async () => {
@@ -69,7 +69,7 @@ it('refuses a single field shorter than the code', async () => {
   document.execCommand = () => false
   expect(await fill()).toBe('shown')
   expect(inputs()[0].value).toBe('')
-  expect(document.querySelector('[data-xthenticator-toast]')).not.toBeNull()
+  expect(document.querySelector('[data-fluctlight-toast]')).not.toBeNull()
 })
 
 it('abandons the fill when the pinned field disappears or the token differs', async () => {

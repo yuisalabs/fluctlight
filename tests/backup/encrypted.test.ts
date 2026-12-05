@@ -30,7 +30,7 @@ describe('encrypted backup', () => {
 
   it('states its format and version', async () => {
     const j = JSON.parse(await exportEncrypted(accounts, PW, LOW))
-    expect([j.format, j.version]).toEqual(['xthenticator-backup', 1])
+    expect([j.format, j.version]).toEqual(['fluctlight-backup', 1])
   })
 
   it('retries after a wrong password', async () => {
@@ -84,7 +84,7 @@ describe('encrypted backup', () => {
   })
 
   it('names the file with the local date', () => {
-    expect(backupFileName(new Date(2026, 11, 5, 23, 59))).toBe('xthenticator-backup-2026-12-05.json')
-    expect(backupFileName(new Date(2026, 0, 9))).toBe('xthenticator-backup-2026-01-09.json')
+    expect(backupFileName(new Date(2026, 11, 5, 23, 59))).toBe('fluctlight-backup-2026-12-05.json')
+    expect(backupFileName(new Date(2026, 0, 9))).toBe('fluctlight-backup-2026-01-09.json')
   })
 })

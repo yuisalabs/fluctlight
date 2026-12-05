@@ -9,7 +9,7 @@ export type KeySlot =
   | (SlotBase & { by: 'recovery'; kdf: 'hkdf-sha256' })
 
 export type VaultFile = {
-  format: 'xthenticator-vault'
+  format: 'fluctlight-vault'
   version: 1
   keys: KeySlot[]
   iv: string
@@ -60,7 +60,7 @@ export async function sealVault(accounts: Account[], dataKey: CryptoKey, slots: 
   const plain = enc.encode(JSON.stringify({ accounts: accounts.map((a) => ({ ...a, secret: b64(a.secret) })) }))
   const { iv, data } = await encrypt(dataKey, plain)
   return {
-    format: 'xthenticator-vault',
+    format: 'fluctlight-vault',
     version: 1,
     keys: slots,
     iv: b64(iv),
@@ -97,7 +97,7 @@ export async function openVault(
   file: VaultFile,
   secret: { password: string } | { recovery: string },
 ): Promise<{ accounts: Account[]; dataKey: CryptoKey }> {
-  if (file.format !== 'xthenticator-vault' || file.version !== 1) throw new VaultFormatError('unsupported vault')
+  if (file.format !== 'fluctlight-vault' || file.version !== 1) throw new VaultFormatError('unsupported vault')
   const data = unb64(file.body)
   if ((await sha256Hex(data)) !== file.checksum) throw new VaultCorruptError('checksum mismatch')
   checkSlots(file.keys)

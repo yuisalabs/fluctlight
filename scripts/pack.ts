@@ -11,7 +11,7 @@ if (spawnSync('zip', ['-v']).error) {
 
 for (const target of ['chrome', 'firefox']) {
   const dir = `dist-${target}`
-  const out = resolve(`xthenticator-${version}-${target}.zip`)
+  const out = resolve(`fluctlight-${version}-${target}.zip`)
   copyFileSync('LICENSE', `${dir}/LICENSE`)
   rmSync(out, { force: true })
   const r = spawnSync('zip', ['-r', '-q', out, '.'], { cwd: dir, stdio: 'inherit' })

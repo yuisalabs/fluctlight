@@ -9,7 +9,7 @@ vi.mock('../../src/background/client', async (orig) => ({
   ...(await orig<typeof import('../../src/background/client')>()),
   send: (r: unknown) => send(r),
 }))
-const exportEncrypted = vi.fn(async (_a: unknown, _p: string) => '{"format":"xthenticator-backup"}')
+const exportEncrypted = vi.fn(async (_a: unknown, _p: string) => '{"format":"fluctlight-backup"}')
 vi.mock('../../src/backup/encrypted', async (orig) => ({
   ...(await orig<typeof import('../../src/backup/encrypted')>()),
   exportEncrypted: (a: unknown, p: string) => exportEncrypted(a, p),
@@ -334,7 +334,7 @@ it('backup: needs 8 code points that match; success downloads the dated file and
   expect(downloads).toEqual([name])
   expect(root.querySelector('[role=status]')!.textContent).toContain(name)
   expect(pw.value + again.value).toBe('')
-  expect(name).toMatch(/^xthenticator-backup-\d{4}-\d{2}-\d{2}\.json$/)
+  expect(name).toMatch(/^fluctlight-backup-\d{4}-\d{2}-\d{2}\.json$/)
 })
 
 it('backup: a failed export shows an error and downloads nothing', async () => {

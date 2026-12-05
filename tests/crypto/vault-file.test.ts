@@ -41,7 +41,7 @@ async function setup() {
 describe('vault file', () => {
   it('opens with the password and keeps secrets exact', async () => {
     const { file } = await setup()
-    expect(file).toMatchObject({ format: 'xthenticator-vault', version: 1, count: 1 })
+    expect(file).toMatchObject({ format: 'fluctlight-vault', version: 1, count: 1 })
     const opened = await openVault(file, { password: 'hunter22' })
     expect(opened.accounts).toEqual([account])
     expect(opened.accounts[0]!.secret).toBeInstanceOf(Uint8Array)

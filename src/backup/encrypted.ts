@@ -6,7 +6,7 @@ import { gcmOpen, unlock, utf8 } from '../import/unlock'
 import type { Account, AccountDraft } from '../otp/account'
 import { MIN_PASSWORD_LENGTH, passwordLongEnough } from '../vault/password'
 
-export const BACKUP_FORMAT = 'xthenticator-backup'
+export const BACKUP_FORMAT = 'fluctlight-backup'
 const CAPS = { m: [8, 2 ** 20], t: [1, 64], p: [1, 16] } as const
 
 export class BackupPasswordError extends Error {
@@ -26,7 +26,7 @@ export async function exportEncrypted(accounts: Account[], password: string, cos
 
 export function backupFileName(now: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')
-  return `xthenticator-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`
+  return `fluctlight-backup-${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}.json`
 }
 
 const bytesField = (v: unknown, min: number, exact?: number): Uint8Array => {
@@ -58,7 +58,7 @@ function toDraft(v: unknown): AccountDraft {
 }
 
 registerReader({
-  app: 'xthenticator',
+  app: 'fluctlight',
   match: ({ json }) => isObject(json) && json.format === BACKUP_FORMAT,
   read: async (f, ask) => {
     const j = f.json as Record<string, unknown>

@@ -30,7 +30,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(T0)
   document.body.innerHTML = `<form>${'<input maxlength="1">'.repeat(6)}</form>`
-  delete (globalThis as Record<string, unknown>).__xthenticatorPin
+  delete (globalThis as Record<string, unknown>).__fluctlightPin
   await setupVault(PASSWORD)
   await updateAccounts(() => [
     { ...account('bound'), issuer: 'Examp1e', sites: ['examp1e.com'] },

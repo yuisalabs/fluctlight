@@ -64,7 +64,7 @@ write('2fas-encrypted.2fas', {
   ...twofas,
   services: [],
   servicesEncrypted: await twofasSeal(JSON.stringify(twofas.services), 11),
-  reference: await twofasSeal('xthenticator fixture reference', 12),
+  reference: await twofasSeal('fluctlight fixture reference', 12),
 })
 
 // FreeOTP 2: ObjectOutputStream of the tokenBackup preferences (a HashMap), keys wrapped with a PBKDF2-derived

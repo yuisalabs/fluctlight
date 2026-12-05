@@ -133,7 +133,7 @@ it('scan this tab: issues a one-time key, asks for the capture and closes the po
   replies.capture = () => Promise.reject(new RequestError('CaptureError'))
   button('Scan QR on this tab').click()
   await settle()
-  expect(alerts()[0]).toMatch(/open xthenticator from the toolbar there/)
+  expect(alerts()[0]).toMatch(/open Fluctlight from the toolbar there/)
 })
 
 it('the popup hands file choosing and a first camera use to the task window; a failed open shows an error', async () => {
@@ -192,7 +192,7 @@ it('import: wrong password shows the error and allows a retry; Cancel skips; one
   button('Cancel').click()
   await vi.waitFor(() => expect(root.querySelector('[role=status]')?.textContent).toMatch(/accounts? added/))
   expect(sent('add')).toHaveLength(1)
-  expect(root.textContent).toContain('1 already in xthenticator, skipped.')
+  expect(root.textContent).toContain('1 already in Fluctlight, skipped.')
   expect(root.textContent).toContain('aegis-encrypted.json: Encrypted, skipped without a password.')
   expect(root.textContent).toContain('sda-manifest.json: This file holds no keys.')
 }, 20000)

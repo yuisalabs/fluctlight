@@ -25,7 +25,7 @@ beforeEach(async () => {
   vi.setSystemTime(T0)
   document.body.innerHTML = '<input name="otp">'
   document.querySelector('input')!.focus()
-  delete (globalThis as Record<string, unknown>).__xthenticatorPin
+  delete (globalThis as Record<string, unknown>).__fluctlightPin
   await setupVault(PASSWORD)
   await updateAccounts(() => [
     { ...account('bound'), issuer: 'Examp1e', sites: ['examp1e.com'], note: 'private note', group: 'Work' },

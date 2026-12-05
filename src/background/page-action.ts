@@ -16,7 +16,7 @@ export async function pageAction(a: PageArgs): Promise<ProbeResult | PageOutcome
   const OTP_NAME = /one[\s_-]?time|otp|2fa|mfa|two[\s_-]?factor|verif|authenticat|security[\s_-]?code|^code$/i
   const NOT_CODE = /current-password|new-password|username|email|(^|\s)(tel|postal-code|cc-)/i
   const TEXT_TYPES = ['text', 'tel', 'number', 'password']
-  const g = globalThis as unknown as { __xthenticatorPin?: Pin }
+  const g = globalThis as unknown as { __fluctlightPin?: Pin }
   const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
   const visible = (el: Element) => (el as Element & { checkVisibility?: () => boolean }).checkVisibility?.() ?? true
@@ -61,7 +61,7 @@ export async function pageAction(a: PageArgs): Promise<ProbeResult | PageOutcome
 
   const toast = (text: string) => {
     const host = document.createElement('div')
-    host.setAttribute('data-xthenticator-toast', '')
+    host.setAttribute('data-fluctlight-toast', '')
     host.style.cssText = 'all:initial!important;position:fixed!important;top:16px!important;right:16px!important;z-index:2147483647!important'
     const box = document.createElement('div')
     box.setAttribute('role', 'status')
@@ -116,13 +116,13 @@ export async function pageAction(a: PageArgs): Promise<ProbeResult | PageOutcome
           .sort((x, y) => y[1] - x[1])[0]?.[0]
     const els = !best ? [] : best.maxLength === 1 ? groupOf(best) : [best]
     const otp = els.some((el) => el.autocomplete === 'one-time-code' || named(el))
-    g.__xthenticatorPin = { token: a.token, els, url: location.href, otp }
+    g.__fluctlightPin = { token: a.token, els, url: location.href, otp }
     return { url: location.href, field: els.length > 0, focused }
   }
 
-  const pin = g.__xthenticatorPin
+  const pin = g.__fluctlightPin
   if (!pin || pin.token !== a.token || pin.url !== location.href || pin.els.some((el) => !el.isConnected)) return 'changed'
-  g.__xthenticatorPin = undefined
+  g.__fluctlightPin = undefined
   const { els } = pin
   const code = a.code
   const single = els.length === 1 && !(els[0].maxLength > 0 && els[0].maxLength < code.length)

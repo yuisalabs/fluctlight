@@ -16,7 +16,7 @@ export const passwordKey = (password: string, salt: Uint8Array, c: Argon2Cost): 
 export async function recoveryKey(code: Uint8Array, salt: Uint8Array): Promise<Uint8Array> {
   const base = await crypto.subtle.importKey('raw', code, 'HKDF', false, ['deriveBits'])
   const bits = await crypto.subtle.deriveBits(
-    { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('xthenticator recovery slot') },
+    { name: 'HKDF', hash: 'SHA-256', salt, info: new TextEncoder().encode('fluctlight recovery slot') },
     base,
     256,
   )

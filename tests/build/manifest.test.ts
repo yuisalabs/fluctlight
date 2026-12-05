@@ -16,11 +16,11 @@ describe('manifestFor', () => {
     expect(m.minimum_chrome_version).toBe('127')
   })
 
-  it('firefox target has background.scripts, sidebar_action, gecko id xthenticator@xthenticator.dev and no offscreen/sidePanel permission', () => {
+  it('firefox target has background.scripts, sidebar_action, gecko id fluctlight@fluctlight.dev and no offscreen/sidePanel permission', () => {
     const m = manifestFor(base, 'firefox') as any
     expect(m.background.scripts).toBeTruthy()
     expect(m.sidebar_action.default_panel).toBe('src/pages/popup.html?view=sidepanel')
-    expect(m.browser_specific_settings.gecko.id).toBe('xthenticator@xthenticator.dev')
+    expect(m.browser_specific_settings.gecko.id).toBe('fluctlight@fluctlight.dev')
     expect(m.browser_specific_settings.gecko.strict_min_version).toBe('153.0')
     expect(m.permissions).not.toContain('offscreen')
     expect(m.permissions).not.toContain('sidePanel')

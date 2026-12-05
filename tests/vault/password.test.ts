@@ -17,5 +17,5 @@ it('UI form and backup export use the same rule', async () => {
   expect(passwordError(seven, seven)).toBe('short')
   expect(passwordError(eight, eight)).toBeNull()
   await expect(exportEncrypted([], seven, LOW)).rejects.toThrow()
-  await expect(exportEncrypted([], eight, LOW)).resolves.toContain('xthenticator-backup')
+  await expect(exportEncrypted([], eight, LOW)).resolves.toContain('fluctlight-backup')
 })

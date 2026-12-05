@@ -35,7 +35,7 @@ export function RecoveryStep(props: { kind: ViewKind; done: () => void; unlock: 
     const now = new Date()
     const text = [t('recovery.fileTitle'), '', code(), '', t('recovery.fileCreated', { date: now.toLocaleString() }), t('recovery.fileHelp'), ''].join('\n')
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `xthenticator-recovery-code-${localDate(now)}.txt` })
+    const a = Object.assign(document.createElement('a'), { href: url, download: `fluctlight-recovery-code-${localDate(now)}.txt` })
     a.click()
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }

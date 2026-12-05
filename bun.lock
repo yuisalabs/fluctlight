@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "xthenticator",
+      "name": "fluctlight",
       "dependencies": {
         "hash-wasm": "^4.13.0",
         "jsqr": "^1.4.0",

@@ -137,7 +137,7 @@ it('list: site access needed parks the fill, asks for exactly that origin and ru
   ;(root.querySelector('[aria-haspopup=menu]') as HTMLButtonElement).click()
   button('Fill code on this page')!.click()
   await settle()
-  expect(alerts()).toContain('xthenticator needs access to this site to fill the code.')
+  expect(alerts()).toContain('Fluctlight needs access to this site to fill the code.')
   button('Allow on github.com')!.click()
   expect(request).toHaveBeenCalledWith({ origins: ['https://github.com/*'] })
   expect(sent('park-fill')).toEqual([{ t: 'park-fill', accountId: 'GitHub', tabId: 7, url: 'https://github.com/login' }])
@@ -261,7 +261,7 @@ it('confirm: cancel drops the pick and closes; a stale or expired pick says so; 
   await settle()
   button('Fill code')!.click()
   await settle()
-  expect(alerts()).toEqual(['xthenticator locked, so the code was not filled. Pick the account on the page again.'])
+  expect(alerts()).toEqual(['Fluctlight locked, so the code was not filled. Pick the account on the page again.'])
 })
 
 const STATE: ViewState = { hasVault: true, locked: false, hasRecoveryCode: true, lockTiming: { minutes: 15 } }
@@ -271,7 +271,7 @@ it('confirm window while locked shows the unlock screen first', async () => {
   root = document.body.appendChild(document.createElement('div'))
   dispose = render(() => <App kind="confirm" />, root)
   await settle()
-  expect(root.querySelector('h1')!.textContent).toBe('xthenticator is locked')
+  expect(root.querySelector('h1')!.textContent).toBe('Fluctlight is locked')
   expect(sent('get-chip-confirm')).toEqual([])
 })
 
@@ -280,13 +280,13 @@ it('a failed state refresh after the first load keeps the screen and shows a ban
   root = document.body.appendChild(document.createElement('div'))
   dispose = render(() => <App kind="popup" />, root)
   await settle()
-  expect(root.querySelector('h1')!.textContent).toBe('xthenticator')
+  expect(root.querySelector('h1')!.textContent).toBe('Fluctlight')
   replies.state = () => {
     throw new RequestError('no-reply')
   }
   onEvent({ t: 'changed', what: 'vault' })
   await settle()
-  expect(root.querySelector('h1')!.textContent).toBe('xthenticator')
+  expect(root.querySelector('h1')!.textContent).toBe('Fluctlight')
   expect(alerts()).toContain('Could not refresh. What you see may be out of date.')
   replies.state = () => STATE
   button('Try again')!.click()
@@ -380,7 +380,7 @@ it('list: the pending fill reports a vanished request and maps its own errors', 
     throw new RequestError('SiteAccessError')
   }
   await start()
-  expect(alerts()).toContain('xthenticator needs access to this site to fill the code.')
+  expect(alerts()).toContain('Fluctlight needs access to this site to fill the code.')
 })
 
 it('list: re-reads the current tab when the background reports a tab change', async () => {
