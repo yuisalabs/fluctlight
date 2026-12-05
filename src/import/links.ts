@@ -42,7 +42,7 @@ const ALGOS = { 0: 'SHA-1', 1: 'SHA-1', 2: 'SHA-256', 3: 'SHA-512' } as const
 const DIGITS: Record<number, number> = { 1: 6, 2: 8 }
 const text = (v: number | Uint8Array | undefined) => (v instanceof Uint8Array ? new TextDecoder().decode(v) : '')
 
-function migrationEntries(link: string): Entry[] {
+export function migrationEntries(link: string): Entry[] {
   const m = /[?&]data=([^&\s]*)/i.exec(link)
   if (!m) return [{ rejected: 'corrupt' }]
   let params: Field[]
