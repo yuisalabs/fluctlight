@@ -6,7 +6,7 @@ import { onlyCancelled, runImport } from '../import-run'
 import { Alert, Busy, Field } from '../parts'
 import type { Outcome } from './add-review'
 
-const ACCEPT = '.json,.txt,.xml,.2fas,.mafile,application/json,text/plain,text/xml'
+const ACCEPT = '.json,.txt,.xml,.2fas,.maFile,application/json,text/plain,text/xml'
 
 type Prompt = { file: string; wrong: boolean; answer: (password: string | null) => void }
 
