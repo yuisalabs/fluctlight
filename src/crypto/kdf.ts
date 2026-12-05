@@ -7,7 +7,7 @@ export const KDF_MAX: Argon2Cost = { m: 262144, t: 10, p: 4 }
 
 export const withinCaps = (c: Argon2Cost): boolean =>
   Number.isInteger(c.m) && Number.isInteger(c.t) && Number.isInteger(c.p) &&
-  c.m >= 8 && c.t >= 1 && c.p >= 1 && c.m <= KDF_MAX.m && c.t <= KDF_MAX.t && c.p <= KDF_MAX.p
+  c.m >= 8 * c.p && c.t >= 1 && c.p >= 1 && c.m <= KDF_MAX.m && c.t <= KDF_MAX.t && c.p <= KDF_MAX.p
 
 export const passwordKey = (password: string, salt: Uint8Array, c: Argon2Cost): Promise<Uint8Array> =>
   argon2id({ password, salt, memorySize: c.m, iterations: c.t, parallelism: c.p, hashLength: 32, outputType: 'binary' })

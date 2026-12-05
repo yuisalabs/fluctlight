@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Account } from '../../src/otp/account'
-import { generateDataKey } from '../../src/crypto/aead'
+import { b64, generateDataKey, unb64 } from '../../src/crypto/aead'
 import { newRecoveryCode } from '../../src/crypto/recovery-code'
 import {
   BadSecretError,
   VaultCorruptError,
   VaultFormatError,
   addSlot,
+  type KeySlot,
   openVault,
   sealVault,
 } from '../../src/crypto/vault-file'
@@ -104,5 +105,66 @@ describe('vault file', () => {
     await expect(openVault({ ...file, version: 2 } as never, { password: 'hunter22' })).rejects.toBeInstanceOf(
       VaultFormatError,
     )
+  })
+
+  it('round-trips a large body', async () => {
+    const dataKey = await generateDataKey()
+    const big = { ...account, secret: new Uint8Array(1_000_000).fill(7) }
+    const file = await sealVault([big], dataKey, [await addSlot(dataKey, 'password', 'hunter22', cost)])
+    const opened = await openVault(file, { password: 'hunter22' })
+    expect(b64(opened.accounts[0]!.secret)).toBe(b64(big.secret))
+  })
+
+  it('rejects more than one slot per kind', async () => {
+    const { file } = await setup()
+    const extra = file.keys[0]!
+    await expect(openVault({ ...file, keys: [...file.keys, extra] }, { password: 'hunter22' })).rejects.toBeInstanceOf(
+      VaultFormatError,
+    )
+    await expect(openVault({ ...file, keys: [extra, extra] }, { password: 'hunter22' })).rejects.toBeInstanceOf(
+      VaultFormatError,
+    )
+  })
+
+  it('rejects malformed slots as format errors', async () => {
+    const { file } = await setup()
+    const [pw, rec] = file.keys as [KeySlot, KeySlot]
+    const variants: unknown[] = [
+      'nope',
+      [{ ...pw, salt: '!!!' }, rec],
+      [{ ...pw, salt: btoa('short') }, rec],
+      [{ ...pw, iv: btoa('short') }, rec],
+      [{ ...pw, wrapped: btoa('short') }, rec],
+      [{ ...pw, kdf: 'hkdf-sha256' }, rec],
+      [{ ...pw, m: 8, p: 2 }, rec],
+      [pw, { ...rec, kdf: 'argon2id' }],
+      [{ ...pw, by: 'other' }],
+    ]
+    for (const keys of variants) {
+      await expect(openVault({ ...file, keys } as never, { password: 'hunter22' })).rejects.toBeInstanceOf(
+        VaultFormatError,
+      )
+    }
+  })
+
+  it('treats tampered wrapped or slot iv as a bad secret', async () => {
+    const { file } = await setup()
+    const [pw, rec] = file.keys as [KeySlot, KeySlot]
+    const flip = (s: string) => {
+      const b = unb64(s)
+      b[0] = b[0]! ^ 1
+      return b64(b)
+    }
+    for (const bad of [{ ...pw, wrapped: flip(pw.wrapped) }, { ...pw, iv: flip(pw.iv) }]) {
+      await expect(openVault({ ...file, keys: [bad, rec] }, { password: 'hunter22' })).rejects.toBeInstanceOf(
+        BadSecretError,
+      )
+    }
+  })
+
+  it('reports a bad secret when no slot of the requested kind exists', async () => {
+    const { file, code } = await setup()
+    const pwOnly = { ...file, keys: file.keys.filter((s) => s.by === 'password') }
+    await expect(openVault(pwOnly, { recovery: code })).rejects.toBeInstanceOf(BadSecretError)
   })
 })

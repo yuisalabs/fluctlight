@@ -1,5 +1,14 @@
-export const b64 = (b: Uint8Array): string => btoa(String.fromCharCode(...b))
-export const unb64 = (s: string): Uint8Array => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+export function b64(b: Uint8Array): string {
+  let s = ''
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000) as unknown as number[])
+  return btoa(s)
+}
+export function unb64(s: string): Uint8Array {
+  const bin = atob(s)
+  const out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  return out
+}
 export const randomBytes = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n))
 
 export const sha256Hex = async (b: Uint8Array): Promise<string> =>

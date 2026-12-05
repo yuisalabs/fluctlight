@@ -71,6 +71,28 @@ export async function sealVault(accounts: Account[], dataKey: CryptoKey, slots: 
   }
 }
 
+const sizeOf = (s: unknown): number => {
+  try {
+    return unb64(s as string).length
+  } catch {
+    return -1
+  }
+}
+
+// One password slot and at most one recovery slot, each structurally sound, before any KDF runs.
+function checkSlots(keys: unknown): void {
+  const bad = () => new VaultFormatError('malformed key slot')
+  if (!Array.isArray(keys) || keys.length > 2) throw bad()
+  const seen = new Set<string>()
+  for (const s of keys as KeySlot[]) {
+    const kdf = s?.by === 'password' ? 'argon2id' : s?.by === 'recovery' ? 'hkdf-sha256' : null
+    if (!kdf || s.kdf !== kdf || seen.has(s.by)) throw bad()
+    seen.add(s.by)
+    if (sizeOf(s.salt) < 16 || sizeOf(s.iv) !== 12 || sizeOf(s.wrapped) !== 48) throw bad()
+    if (s.by === 'password' && !withinCaps(s)) throw new VaultFormatError('KDF cost out of range')
+  }
+}
+
 export async function openVault(
   file: VaultFile,
   secret: { password: string } | { recovery: string },
@@ -78,7 +100,7 @@ export async function openVault(
   if (file.format !== 'xthenticator-vault' || file.version !== 1) throw new VaultFormatError('unsupported vault')
   const data = unb64(file.body)
   if ((await sha256Hex(data)) !== file.checksum) throw new VaultCorruptError('checksum mismatch')
-  if (file.keys.some((s) => s.by === 'password' && !withinCaps(s))) throw new VaultFormatError('KDF cost out of range')
+  checkSlots(file.keys)
 
   const by = 'password' in secret ? 'password' : 'recovery'
   const text = 'password' in secret ? secret.password : secret.recovery
