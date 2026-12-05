@@ -1,0 +1,67 @@
+import type { AccountPatch } from '../accounts/ops'
+import { b64, unb64 } from '../crypto/aead'
+import type { Account, AccountDraft } from '../otp/account'
+import type { Settings } from '../settings'
+import type { LockTiming } from '../vault/autolock'
+import type { History } from './history'
+
+// Chrome serializes messages as JSON, so secrets travel as base64.
+export type WireAccount = Omit<Account, 'secret'> & { secret: string }
+export type WireDraft = Omit<AccountDraft, 'secret'> & { secret: string }
+
+export type ViewState = { hasVault: boolean; locked: boolean; hasRecoveryCode: boolean; lockTiming: LockTiming }
+export type AddResult = { added: number; duplicates: number }
+
+export type Replies = {
+  state: ViewState
+  setup: null
+  unlock: null
+  'unlock-recovery': null
+  lock: null
+  'change-password': null
+  'commit-recovery': null
+  'set-lock-timing': null
+  accounts: WireAccount[]
+  add: AddResult
+  'issue-one-time-key': string
+  'add-with-one-time-key': AddResult
+  edit: null
+  pin: null
+  'next-counter': null
+  trash: null
+  restore: { refused: string[] }
+  'empty-trash': null
+  settings: Settings
+  'set-settings': Settings
+  clock: number
+  history: History
+  'record-copy': null
+  trust: null
+}
+
+export type Request =
+  | { t: 'state' | 'lock' | 'accounts' | 'issue-one-time-key' | 'settings' | 'clock' | 'history' }
+  | { t: 'setup' | 'unlock' | 'change-password'; password: string }
+  | { t: 'unlock-recovery' | 'commit-recovery'; code: string }
+  | { t: 'set-lock-timing'; timing: LockTiming }
+  | { t: 'add'; drafts: WireDraft[] }
+  | { t: 'add-with-one-time-key'; token: string; drafts: WireDraft[] }
+  | { t: 'edit'; id: string; patch: AccountPatch }
+  | { t: 'pin'; ids: string[]; pinned: boolean }
+  | { t: 'next-counter'; id: string }
+  | { t: 'trash' | 'restore' | 'empty-trash'; ids: string[] }
+  | { t: 'set-settings'; patch: Partial<Settings> }
+  | { t: 'record-copy' | 'trust'; accountId: string; url: string }
+
+export type Reply<T extends Request['t']> = Replies[T]
+export type Response<V = unknown> = { ok: true; value: V } | { ok: false; error: string }
+
+export const toWire = (a: Account): WireAccount => ({ ...a, secret: b64(a.secret) })
+export const fromWire = (a: WireAccount): Account => ({ ...a, secret: unb64(a.secret) })
+export const draftToWire = (d: AccountDraft): WireDraft => ({ ...d, secret: b64(d.secret) })
+
+export type ViewEvent = { t: 'changed'; what: 'vault' | 'settings' | 'history' | 'clock' }
+
+// A view reconnecting after the worker restarted uses VIEW_RECONNECT: it re-checks the deadline but is not activity.
+export const VIEW = 'view'
+export const VIEW_RECONNECT = 'view-reconnect'

@@ -54,6 +54,44 @@ function storageArea(name: string, global: ReturnType<typeof event<ChangeListene
   }
 }
 
+const EXT_ID = 'test-extension-id'
+const EXT_ORIGIN = `chrome-extension://${EXT_ID}/`
+export const PAGE_SENDER: chrome.runtime.MessageSender = { id: EXT_ID, url: `${EXT_ORIGIN}src/pages/popup.html` }
+export const CONTENT_SENDER: chrome.runtime.MessageSender = {
+  id: EXT_ID,
+  url: 'https://example.com/login',
+  tab: { id: 7 } as chrome.tabs.Tab,
+  frameId: 0,
+}
+
+type FakePort = chrome.runtime.Port & { disconnected: boolean }
+
+function portPair(name: string, sender: chrome.runtime.MessageSender): [FakePort, FakePort] {
+  const make = () => {
+    const onMessage = event<(msg: unknown, port: chrome.runtime.Port) => void>()
+    const onDisconnect = event<(port: chrome.runtime.Port) => void>()
+    const port = { name, onMessage, onDisconnect, disconnected: false } as unknown as FakePort
+    return { port, onMessage, onDisconnect }
+  }
+  const a = make()
+  const b = make()
+  const wire = (from: typeof a, to: typeof a) => {
+    from.port.postMessage = (msg: unknown) => {
+      if (from.port.disconnected) throw new Error('port disconnected')
+      for (const f of to.onMessage.listeners) f(clone(msg), to.port)
+    }
+    from.port.disconnect = () => {
+      if (from.port.disconnected) return
+      from.port.disconnected = to.port.disconnected = true
+      for (const f of to.onDisconnect.listeners) f(to.port)
+    }
+  }
+  wire(a, b)
+  wire(b, a)
+  b.port.sender = sender
+  return [a.port, b.port]
+}
+
 export function installChromeFake() {
   const onChanged = event<ChangeListener>()
   const local = storageArea('local', onChanged)
@@ -61,6 +99,25 @@ export function installChromeFake() {
   const alarms = new Map<string, chrome.alarms.Alarm>()
   let sessionAccessLevel: string | undefined
   const onAlarm = event<(alarm: chrome.alarms.Alarm) => void>()
+  const onMessage = event<(msg: unknown, sender: chrome.runtime.MessageSender, reply: (r: unknown) => void) => unknown>()
+  const onConnect = event<(port: chrome.runtime.Port) => void>()
+  const onStartup = event<() => void>()
+  const onInstalled = event<(details: unknown) => void>()
+  const onPermissionRemoved = event<(p: chrome.permissions.Permissions) => void>()
+  const granted = new Set<string>()
+
+  // Like the browser: the first reply wins and a listener returning true keeps the channel open.
+  const dispatch = (msg: unknown, sender: chrome.runtime.MessageSender) =>
+    new Promise<unknown>((resolve) => {
+      let open = false
+      for (const f of onMessage.listeners) if (f(clone(msg), sender, (r) => resolve(clone(r))) === true) open = true
+      if (!open) setTimeout(() => resolve(undefined), 0)
+    })
+  const connect = (name: string, sender: chrome.runtime.MessageSender) => {
+    const [view, bg] = portPair(name, sender)
+    for (const f of onConnect.listeners) f(bg)
+    return view
+  }
 
   const fake = {
     storage: {
@@ -72,6 +129,22 @@ export function installChromeFake() {
         },
       },
       onChanged,
+    },
+    runtime: {
+      id: EXT_ID,
+      getURL: (path: string) => EXT_ORIGIN + path.replace(/^\//, ''),
+      onMessage,
+      onConnect,
+      onStartup,
+      onInstalled,
+      sendMessage: (msg: unknown) => dispatch(msg, PAGE_SENDER),
+      connect: (info?: { name?: string }) => connect(info?.name ?? '', PAGE_SENDER),
+    },
+    permissions: {
+      onRemoved: onPermissionRemoved,
+      async contains(p: chrome.permissions.Permissions) {
+        return (p.permissions ?? []).every((x) => granted.has(x as string))
+      },
     },
     alarms: {
       onAlarm,
@@ -102,6 +175,14 @@ export function installChromeFake() {
     alarms,
     get sessionAccessLevel() {
       return sessionAccessLevel
+    },
+    granted,
+    send: dispatch,
+    connect,
+    startup: () => Promise.all([...onStartup.listeners].map((f) => f())),
+    revoke(permission: string) {
+      granted.delete(permission)
+      for (const f of onPermissionRemoved.listeners) f({ permissions: [permission as chrome.runtime.ManifestPermission] })
     },
     // Fires like the browser does: one-shot alarms are removed before listeners run.
     async fireAlarm(name: string) {
