@@ -38,6 +38,7 @@ export default defineConfig({
       // The offscreen clipboard page exists only for Chromium; Firefox clears from its background page.
       input: {
         popup: 'src/pages/popup.html',
+        capture: 'src/pages/capture.html',
         background: 'src/background/index.ts',
         content: 'src/content/index.ts',
         ...(target === 'chrome' ? { offscreen: 'src/offscreen/clipboard.html' } : {}),
