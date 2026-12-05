@@ -1,4 +1,4 @@
-import { For, Index, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
+import { For, Index, Show, createEffect, createMemo, createSignal, on, onCleanup, onMount } from 'solid-js'
 import { send } from '../../background/client'
 import { filledHosts, hostUsage, trustedFor } from '../../background/history'
 import { normalizeSites } from '../../accounts/sites'
@@ -53,6 +53,7 @@ export function List(props: { hasRecoveryCode: boolean; go: (p: Page) => void })
   const [announce, setAnnounce] = createSignal<string | null>(null)
 
   const loadTab = () => send({ t: 'current-tab' }).then((x) => (setTab(x), x), () => null)
+  createEffect(on(() => view.changes.tab, () => void loadTab(), { defer: true }))
   onMount(() => {
     void loadTab()
     // A detached window or side panel outlives tab switches; refresh the tab when the view regains focus.
@@ -204,7 +205,12 @@ export function List(props: { hasRecoveryCode: boolean; go: (p: Page) => void })
       </header>
       <Field label={t('list.search')} type="text" value={query()} onInput={setQuery} />
       <Show when={!props.hasRecoveryCode}>
-        <p class="reminder">{t('list.reminder')}</p>
+        <p class="reminder">
+          {t('list.reminder')}{' '}
+          <button type="button" onClick={() => props.go({ name: 'settings' })}>
+            {t('list.reminderAction')}
+          </button>
+        </p>
       </Show>
       <div class="notice">
         <Alert text={notice()?.alert ? notice()!.text : null} />

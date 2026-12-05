@@ -19,7 +19,7 @@ const { ViewContext } = await import('../../src/ui/view')
 const { Settings } = await import('../../src/ui/screens/settings')
 const { Backup } = await import('../../src/ui/screens/backup')
 
-type Changes = { vault: number; settings: number; history: number; clock: number }
+type Changes = { vault: number; settings: number; history: number; clock: number; tab: number }
 let root: HTMLDivElement
 let dispose: (() => void) | undefined
 let setChanges: SetStoreFunction<Changes>
@@ -33,7 +33,7 @@ const ORIGINS = ['https://*/*', 'http://localhost/*']
 const mount = (f: () => unknown, kind: 'popup' | 'window' = 'window') => {
   root = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const [changes, set] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0 })
+    const [changes, set] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0, tab: 0 })
     setChanges = set
     return <ViewContext.Provider value={{ kind, changes }}>{f() as never}</ViewContext.Provider>
   }, root)

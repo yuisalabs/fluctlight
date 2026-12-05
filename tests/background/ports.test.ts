@@ -186,3 +186,16 @@ it('the view client stops reconnecting once the extension context is gone', asyn
   expect(names).toEqual(['view'])
   expect(() => view.activity()).not.toThrow()
 })
+
+it('broadcasts a tab change on tab activation, completed or navigated tab updates, and window focus', async () => {
+  const seen: unknown[] = []
+  fake.connect('view', PAGE_SENDER).onMessage.addListener((m) => seen.push(m))
+  await settle()
+  seen.length = 0
+  fake.tabActivated(5)
+  fake.tabUpdated(5, { status: 'complete' })
+  fake.tabUpdated(5, { url: 'https://example.org/' })
+  fake.tabUpdated(5, { status: 'loading' })
+  await fake.focusWindow(2)
+  expect(seen).toEqual(Array(4).fill({ t: 'changed', what: 'tab' }))
+})

@@ -39,12 +39,12 @@ const wire = (id: string, over: Partial<WireAccount> = {}): WireAccount => ({
 let replies: Record<string, (r: Request & Record<string, unknown>) => unknown>
 let root: HTMLDivElement
 let dispose: (() => void) | undefined
-type Changes = { vault: number; settings: number; history: number; clock: number }
+type Changes = { vault: number; settings: number; history: number; clock: number; tab: number }
 let setChanges: SetStoreFunction<Changes>
 const mount = (f: () => unknown, kind: 'popup' | 'window' = 'popup') => {
   root = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const [changes, set] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0 })
+    const [changes, set] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0, tab: 0 })
     setChanges = set
     return <ViewContext.Provider value={{ kind, changes }}>{f() as never}</ViewContext.Provider>
   }, root)
@@ -381,4 +381,25 @@ it('list: the pending fill reports a vanished request and maps its own errors', 
   }
   await start()
   expect(alerts()).toContain('xthenticator needs access to this site to fill the code.')
+})
+
+it('list: re-reads the current tab when the background reports a tab change', async () => {
+  let url = 'https://github.com/login'
+  replies['current-tab'] = () => ({ tabId: 7, windowId: 1, url })
+  replies.accounts = () => [wire('GitHub', { sites: ['github.com'] })]
+  mount(() => <List hasRecoveryCode go={() => {}} />)
+  await settle()
+  expect(root.textContent).toContain('Matches github.com')
+  url = 'https://example.org/'
+  setChanges('tab', (n) => n + 1)
+  await settle()
+  expect(root.textContent).not.toContain('Matches')
+})
+
+it('list: the missing recovery code reminder opens Settings', async () => {
+  const go = vi.fn()
+  mount(() => <List hasRecoveryCode={false} go={go} />)
+  await settle()
+  button('Open Settings')!.click()
+  expect(go).toHaveBeenCalledWith({ name: 'settings' })
 })

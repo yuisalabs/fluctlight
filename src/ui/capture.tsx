@@ -6,7 +6,7 @@ import { ViewContext, type Changes } from './view'
 import './theme.css'
 
 // The capture page is an open view too: it holds a port and reports activity like the popup does.
-const [changes, setChanges] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0 })
+const [changes, setChanges] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0, tab: 0 })
 const view = connectView((e) => e.t === 'changed' && setChanges(e.what, (n) => n + 1))
 document.addEventListener('pointerdown', view.activity, true)
 document.addEventListener('keydown', view.activity, true)

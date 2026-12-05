@@ -23,7 +23,7 @@ let dispose: (() => void) | undefined
 const mount = (f: () => unknown, kind: 'popup' | 'window' | 'task' = 'window') => {
   root = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const [changes] = createStore({ vault: 0, settings: 0, history: 0, clock: 0 })
+    const [changes] = createStore({ vault: 0, settings: 0, history: 0, clock: 0, tab: 0 })
     return <ViewContext.Provider value={{ kind, changes }}>{f() as never}</ViewContext.Provider>
   }, root)
 }

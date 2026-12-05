@@ -86,7 +86,7 @@ export const toWire = (a: Account): WireAccount => ({ ...a, secret: b64(a.secret
 export const fromWire = (a: WireAccount): Account => ({ ...a, secret: unb64(a.secret) })
 export const draftToWire = (d: AccountDraft): WireDraft => ({ ...d, secret: b64(d.secret) })
 
-export type ViewEvent = { t: 'changed'; what: 'vault' | 'settings' | 'history' | 'clock' }
+export type ViewEvent = { t: 'changed'; what: 'vault' | 'settings' | 'history' | 'clock' | 'tab' }
 
 // A view reconnecting after the worker restarted uses VIEW_RECONNECT: it re-checks the deadline but is not activity.
 export const VIEW = 'view'

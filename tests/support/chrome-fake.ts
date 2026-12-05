@@ -126,6 +126,7 @@ export function installChromeFake() {
   }
   const onPermissionAdded = event<(p: chrome.permissions.Permissions) => void>()
   const onTabUpdated = event<(id: number, change: { status?: string; url?: string }) => void>()
+  const onTabActivated = event<(info: { tabId: number; windowId: number }) => void>()
   const onTabRemoved = event<(id: number) => void>()
   const onClicked = event<(tab: chrome.tabs.Tab) => void>()
   const onMenuClicked = event<(info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) => void>()
@@ -199,6 +200,7 @@ export function installChromeFake() {
       },
     },
     tabs: {
+      onActivated: onTabActivated,
       onUpdated: onTabUpdated,
       onRemoved: onTabRemoved,
       async get(id: number) {
@@ -354,6 +356,7 @@ export function installChromeFake() {
     connect,
     startup: () => Promise.all([...onStartup.listeners].map((f) => f())),
     grantOrigin: (origin: string) => Promise.all([...onPermissionAdded.listeners].map((f) => f({ origins: [origin] }))),
+    tabActivated: (tabId: number, windowId = 1) => [...onTabActivated.listeners].map((f) => f({ tabId, windowId })),
     tabUpdated: (id: number, change: { status?: string; url?: string }) => [...onTabUpdated.listeners].map((f) => f(id, change)),
     revokeOrigin(origin: string) {
       granted.delete(origin)

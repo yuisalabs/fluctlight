@@ -33,7 +33,7 @@ export function App(props: { kind: ViewKind }) {
   const [failed, setFailed] = createSignal(false)
   const [flow, setFlow] = createSignal<Flow>(null)
   const [page, setPage] = createSignal<Page>(firstPage(props.kind))
-  const [changes, setChanges] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0 })
+  const [changes, setChanges] = createStore<Changes>({ vault: 0, settings: 0, history: 0, clock: 0, tab: 0 })
 
   // Replies can arrive out of order when changes come in quick succession; only the newest request counts.
   let seq = 0

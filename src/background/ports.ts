@@ -47,6 +47,12 @@ export function installViewPorts(): void {
       if (!views.size) lastClosed(views).catch(ignore)
     })
   })
+  const tabChanged = () => broadcast(views, { t: 'changed', what: 'tab' })
+  chrome.tabs.onActivated.addListener(tabChanged)
+  chrome.tabs.onUpdated.addListener((_id, change) => {
+    if (change.status === 'complete' || change.url) tabChanged()
+  })
+  chrome.windows.onFocusChanged.addListener(tabChanged)
   chrome.storage.onChanged.addListener((changes, area) => {
     const kinds = new Set(Object.keys(changes).map((k) => (Object.hasOwn(WATCHED[area] ?? {}, k) ? WATCHED[area][k] : undefined)))
     for (const what of kinds) if (what) broadcast(views, { t: 'changed', what })

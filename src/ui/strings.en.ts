@@ -67,6 +67,7 @@ export const strings = {
   'list.add': 'Add account',
   'list.settings': 'Settings',
   'list.search': 'Search accounts',
+  'list.reminderAction': 'Open Settings',
   'list.reminder': 'You have no recovery code yet. Create one in Settings so a forgotten password does not lock you out.',
   'list.empty': 'No accounts yet.',
   'list.noMatch': 'No accounts match your search.',
