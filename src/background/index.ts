@@ -2,6 +2,7 @@ import { checkAutoLock, installAutoLock } from '../vault/autolock'
 import { restrictSessionStorage } from '../vault/session'
 import { installSettings } from '../settings'
 import { installChip } from './chip'
+import { installChipRegistration } from './chip-registration'
 import { installClipboard } from './clipboard'
 import { installMenus } from './menus'
 import { installRouter } from './messages'
@@ -17,6 +18,7 @@ installViewPorts()
 installTrashPurge()
 installSettings()
 installChip()
+installChipRegistration()
 installClipboard()
 installMenus()
 installOpenMode()

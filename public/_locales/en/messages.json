@@ -1,15 +1,78 @@
 {
-  "extName": { "message": "xthenticator" },
-  "extDescription": { "message": "A 2FA authenticator with an encrypted local vault." },
-  "actionTitle": { "message": "xthenticator" },
-  "commandFill": { "message": "Fill the code for the current page" },
-  "menuFill": { "message": "Fill the code with xthenticator" },
-  "menuCopy": { "message": "Copy the code for this site" },
-  "menuOpenWindow": { "message": "Open xthenticator in a separate window" },
-  "toastCopied": { "message": "Code copied. Paste it into the site." },
+  "extName": {
+    "message": "xthenticator"
+  },
+  "extDescription": {
+    "message": "A 2FA authenticator with an encrypted local vault."
+  },
+  "actionTitle": {
+    "message": "xthenticator"
+  },
+  "commandFill": {
+    "message": "Fill the code for the current page"
+  },
+  "menuFill": {
+    "message": "Fill the code with xthenticator"
+  },
+  "menuCopy": {
+    "message": "Copy the code for this site"
+  },
+  "menuOpenWindow": {
+    "message": "Open xthenticator in a separate window"
+  },
+  "toastCopied": {
+    "message": "Code copied. Paste it into the site."
+  },
   "toastShown": {
     "message": "Type this code into the site: $CODE$",
-    "placeholders": { "code": { "content": "$1" } }
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
   },
-  "toastChoose": { "message": "Open xthenticator from the toolbar to choose an account." }
+  "toastChoose": {
+    "message": "Open xthenticator from the toolbar to choose an account."
+  },
+  "chipLabel": {
+    "message": "Fill with xthenticator"
+  },
+  "chipOpen": {
+    "message": "Open xthenticator"
+  },
+  "chipNone": {
+    "message": "No account for this site."
+  },
+  "chipSearch": {
+    "message": "Search accounts"
+  },
+  "chipList": {
+    "message": "Accounts"
+  },
+  "chipHint": {
+    "message": "Click to fill, Escape to close"
+  },
+  "chipProduct": {
+    "message": "xthenticator"
+  },
+  "chipYes": {
+    "message": "Yes"
+  },
+  "chipNo": {
+    "message": "No"
+  },
+  "chipLookalike": {
+    "message": "This site looks like the account's service but is not. The code was not filled."
+  },
+  "chipFailed": {
+    "message": "Could not fill the code. Try from the xthenticator popup."
+  },
+  "chipRemember": {
+    "message": "Remember this site for $NAME$?",
+    "placeholders": {
+      "name": {
+        "content": "$1"
+      }
+    }
+  }
 }

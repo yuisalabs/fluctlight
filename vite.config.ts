@@ -28,10 +28,11 @@ export default defineConfig({
       input: {
         popup: 'src/pages/popup.html',
         background: 'src/background/index.ts',
+        content: 'src/content/index.ts',
         ...(target === 'chrome' ? { offscreen: 'src/offscreen/clipboard.html' } : {}),
       },
       output: {
-        entryFileNames: (chunk) => (chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js'),
+        entryFileNames: (chunk) => (['background', 'content'].includes(chunk.name) ? `${chunk.name}.js` : 'assets/[name]-[hash].js'),
       },
     },
   },

@@ -105,6 +105,7 @@ export function installChromeFake() {
   const onInstalled = event<(details: unknown) => void>()
   const onPermissionRemoved = event<(p: chrome.permissions.Permissions) => void>()
   const granted = new Set<string>()
+  const registered = new Map<string, chrome.scripting.RegisteredContentScript>()
   const tabs = new Map<number, chrome.tabs.Tab>()
   const windows = new Map<number, chrome.windows.Window>()
   const created: { tabs: chrome.tabs.CreateProperties[]; windows: chrome.windows.CreateData[] } = { tabs: [], windows: [] }
@@ -172,10 +173,22 @@ export function installChromeFake() {
       onRemoved: onPermissionRemoved,
       onAdded: onPermissionAdded,
       async contains(p: chrome.permissions.Permissions) {
-        return (p.permissions ?? []).every((x) => granted.has(x as string))
+        return [...(p.permissions ?? []), ...(p.origins ?? [])].every((x) => granted.has(x))
       },
     },
     scripting: {
+      async getRegisteredContentScripts(f?: { ids?: string[] }) {
+        return [...registered.values()].filter((x) => !f?.ids || f.ids.includes(x.id))
+      },
+      async registerContentScripts(list: chrome.scripting.RegisteredContentScript[]) {
+        for (const x of list) {
+          if (registered.has(x.id)) throw new Error('Duplicate script ID')
+          registered.set(x.id, clone(x))
+        }
+      },
+      async unregisterContentScripts(f?: { ids?: string[] }) {
+        for (const id of f?.ids ?? [...registered.keys()]) registered.delete(id)
+      },
       // Runs the injected function against the jsdom document, as one top-level frame.
       async executeScript(inj: Injection) {
         if (control.blockScripts || scriptCalls.length >= control.failScriptAfter) throw new Error(control.scriptError)
@@ -312,6 +325,7 @@ export function installChromeFake() {
       return sessionAccessLevel
     },
     granted,
+    registered,
     tabs,
     windows,
     created,
@@ -339,6 +353,10 @@ export function installChromeFake() {
     startup: () => Promise.all([...onStartup.listeners].map((f) => f())),
     grantOrigin: (origin: string) => Promise.all([...onPermissionAdded.listeners].map((f) => f({ origins: [origin] }))),
     tabUpdated: (id: number, change: { status?: string; url?: string }) => [...onTabUpdated.listeners].map((f) => f(id, change)),
+    revokeOrigin(origin: string) {
+      granted.delete(origin)
+      for (const f of onPermissionRemoved.listeners) f({ origins: [origin] })
+    },
     revoke(permission: string) {
       granted.delete(permission)
       for (const f of onPermissionRemoved.listeners) f({ permissions: [permission as chrome.runtime.ManifestPermission] })

@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { startChip } from '../../src/content/chip'
+
+const roots: { mode: string; root: ShadowRoot }[] = []
+let send: ReturnType<typeof vi.fn>
+let stop: () => void
+
+const LIST = { locked: false, matches: [{ id: 'a1', issuer: 'GitHub', name: 'me@example.com' }], others: null }
+const hosts = () => [...document.documentElement.children].filter((c) => c.localName === 'div' && c.hasAttribute('style'))
+const key = (k: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+const input = () => document.getElementById('c') as HTMLInputElement
+const panelRoot = () => roots[roots.length - 1].root
+
+beforeEach(() => {
+  roots.length = 0
+  const attach = Element.prototype.attachShadow
+  vi.spyOn(Element.prototype, 'attachShadow').mockImplementation(function (this: Element, init) {
+    const root = attach.call(this, init)
+    roots.push({ mode: init.mode, root })
+    return root
+  })
+  send = vi.fn(async (m: { t: string }) => ({ ok: true, value: m.t === 'chip-list' ? LIST : 'filled' }))
+  vi.stubGlobal('chrome', { runtime: { id: 'ext', sendMessage: send }, i18n: { getMessage: (k: string) => k } })
+  document.body.innerHTML = '<form><input id="c" autocomplete="one-time-code"></form>'
+})
+
+afterEach(() => {
+  stop?.()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+it('closed shadow root', () => {
+  stop = startChip(() => true)
+  expect(hosts()).toHaveLength(1)
+  expect(roots.every((r) => r.mode === 'closed')).toBe(true)
+  expect((hosts()[0] as HTMLElement).shadowRoot).toBeNull()
+  expect(document.body.querySelector('button')).toBeNull()
+})
+
+it('list message carries ids and names only', async () => {
+  stop = startChip(() => true)
+  input().focus()
+  await vi.waitFor(() => expect(roots).toHaveLength(2))
+  expect(send).toHaveBeenCalledTimes(1)
+  expect(send).toHaveBeenCalledWith({ t: 'chip-list' })
+  const row = panelRoot().querySelector('li')!
+  expect(row.textContent).toContain('GitHub')
+  expect(row.textContent).toContain('me@example.com')
+  expect(row.dataset.id).toBe('a1')
+  row.click()
+  await vi.waitFor(() => expect(send).toHaveBeenCalledWith({ t: 'chip-fill', id: 'a1' }))
+  for (const [m] of send.mock.calls) expect(Object.keys(m).sort()).toEqual(m.t === 'chip-fill' ? ['id', 't'] : ['t'])
+  await vi.waitFor(() => expect(hosts()).toHaveLength(1))
+})
+
+it('Esc closes', async () => {
+  stop = startChip(() => true)
+  input().focus()
+  await vi.waitFor(() => expect(hosts()).toHaveLength(2))
+  key('Escape')
+  expect(hosts()).toHaveLength(1)
+})
+
+it('synthetic key presses are ignored by default', async () => {
+  stop = startChip()
+  input().focus()
+  await vi.waitFor(() => expect(hosts()).toHaveLength(2))
+  key('Escape')
+  expect(hosts()).toHaveLength(2)
+})
+
+it('others list: search filters and a pick from it asks to remember the site', async () => {
+  send.mockImplementation(async (m: { t: string }) => ({
+    ok: true,
+    value:
+      m.t === 'chip-list'
+        ? { locked: false, matches: [], others: [{ id: 'x', issuer: 'Alpha', name: '' }, { id: 'y', issuer: 'Beta', name: '' }] }
+        : m.t === 'chip-fill'
+          ? 'filled'
+          : true,
+  }))
+  stop = startChip(() => true)
+  input().focus()
+  await vi.waitFor(() => expect(roots).toHaveLength(2))
+  const search = panelRoot().querySelector('input')!
+  search.value = 'bet'
+  search.dispatchEvent(new Event('input'))
+  expect([...panelRoot().querySelectorAll('li')].map((l) => l.textContent)).toEqual(['BBeta'])
+  panelRoot().querySelector('li')!.click()
+  await vi.waitFor(() => expect(panelRoot().textContent).toContain('chipRemember'))
+  panelRoot().querySelector('button')!.click()
+  await vi.waitFor(() => expect(send).toHaveBeenCalledWith({ t: 'chip-remember', id: 'y' }))
+})
+
+it('locked vault shows one open button', async () => {
+  send.mockImplementation(async (m: { t: string }) => ({ ok: true, value: m.t === 'chip-list' ? { locked: true } : null }))
+  stop = startChip(() => true)
+  input().focus()
+  await vi.waitFor(() => expect(roots).toHaveLength(2))
+  const b = panelRoot().querySelectorAll('button')
+  expect(b).toHaveLength(1)
+  b[0].click()
+  expect(send).toHaveBeenCalledWith({ t: 'chip-open' })
+  expect(hosts()).toHaveLength(1)
+})
+
+it('rescans after DOM changes, throttled to 300 ms', async () => {
+  vi.useFakeTimers()
+  stop = startChip(() => true)
+  document.body.insertAdjacentHTML('beforeend', '<input name="otp2">')
+  await Promise.resolve()
+  vi.advanceTimersByTime(299)
+  expect(hosts()).toHaveLength(1)
+  vi.advanceTimersByTime(1)
+  expect(hosts()).toHaveLength(2)
+})
+
+it('removes everything when the extension context is invalidated', async () => {
+  vi.useFakeTimers()
+  stop = startChip(() => true)
+  ;(chrome.runtime as { id?: string }).id = undefined
+  document.body.insertAdjacentHTML('beforeend', '<input name="otp2">')
+  await Promise.resolve()
+  vi.advanceTimersByTime(300)
+  expect(hosts()).toHaveLength(0)
+})
