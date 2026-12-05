@@ -1,0 +1,21 @@
+{
+  "shared_secret": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTA=",
+  "serial_number": "1234567890123456789",
+  "revocation_code": "R12345",
+  "uri": "otpauth://totp/Steam:gabe?secret=AAAA&issuer=Steam",
+  "server_time": 1700000000,
+  "account_name": "gabe",
+  "token_gid": "abcdef0123456789",
+  "identity_secret": "aWRlbnRpdHktc2VjcmV0LW5vdC1pbXBvcnRlZA==",
+  "secret_1": "c2VjcmV0LW9uZS1ub3QtaW1wb3J0ZWQ=",
+  "status": 1,
+  "device_id": "android:00000000-0000-4000-8000-000000000000",
+  "phone_number_hint": "1234",
+  "confirm_type": 1,
+  "fully_enrolled": true,
+  "Session": {
+    "SteamID": 76561190000000000,
+    "AccessToken": "x",
+    "RefreshToken": "y"
+  }
+}

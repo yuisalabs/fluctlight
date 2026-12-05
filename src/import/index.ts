@@ -8,6 +8,7 @@ import './twofas'
 import './bitwarden'
 import './freeotp'
 import './appstores'
+import './browser-ext'
 
 export type { ImportFailure } from './registry'
 export { FileFailure, registerReader, type Reader, type ImportFile, type Entry, type AskPassword } from './registry'

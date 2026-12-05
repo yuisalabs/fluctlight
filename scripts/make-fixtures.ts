@@ -243,3 +243,57 @@ json('proton.json', {
   ],
 })
 json('proton-encrypted.json', { version: 1, salt: 'AAAAAAAAAAAAAAAAAAAAAA==', content: 'AAAAAAAAAAAAAAAAAAAAAA==' })
+
+json('sda-account.maFile', {
+  shared_secret: btoa('12345678901234567890'),
+  serial_number: '1234567890123456789',
+  revocation_code: 'R12345',
+  uri: 'otpauth://totp/Steam:gabe?secret=AAAA&issuer=Steam',
+  server_time: 1700000000,
+  account_name: 'gabe',
+  token_gid: 'abcdef0123456789',
+  identity_secret: btoa('identity-secret-not-imported'),
+  secret_1: btoa('secret-one-not-imported'),
+  status: 1,
+  device_id: 'android:00000000-0000-4000-8000-000000000000',
+  phone_number_hint: '1234',
+  confirm_type: 1,
+  fully_enrolled: true,
+  Session: { SteamID: 76561190000000000, AccessToken: 'x', RefreshToken: 'y' },
+})
+json('sda-manifest.json', {
+  encrypted: false,
+  first_run: false,
+  entries: [{ encryption_iv: null, encryption_salt: null, filename: '76561190000000000.maFile', steamid: 76561190000000000 }],
+  periodic_checking: false,
+  periodic_checking_interval: 5,
+  periodic_checking_checkall: false,
+  auto_confirm_market_transactions: false,
+  auto_confirm_trades: false,
+})
+put('sda-encrypted.maFile', btoa('not-really-ciphertext-but-base64-shaped-text-for-the-fixture'))
+
+const extEntry = (hash: string, index: number, o: Record<string, unknown>) => ({
+  hash, index, type: 'totp', issuer: '', account: '', secret: B32, encrypted: false, counter: 0, period: 30, digits: 6, algorithm: 'SHA1', pinned: false, ...o,
+})
+json('authenticator-ext-plain.json', {
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1': extEntry('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 3, { type: 'steam', issuer: 'Steam', account: 'gabe', secret: B32_3 }),
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2': extEntry('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 0, { issuer: 'Example', account: 'alice@example.com', pinned: true }),
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3': extEntry('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 1, { type: 'hotp', issuer: 'Bank', account: 'bob', secret: B32_2, counter: 5, digits: 8, algorithm: 'SHA256' }),
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4': extEntry('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 2, { type: 'hex', issuer: 'HexTotp', secret: '3132333435363738393031323334353637383930' }),
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5': extEntry('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5', 4, { type: 'hhex', issuer: 'HexHotp', secret: '3132333435363738393031323334353637383930', counter: 2 }),
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6': extEntry('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', 5, { type: 'battle', issuer: 'Battle', account: 'b', secret: B32_2 }),
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7': extEntry('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa7', 6, { issuer: 'Gost', algorithm: 'GOST3411_2012_256' }),
+})
+
+json('2fa-authenticator-plain.json', {
+  version: '2.0',
+  exportDate: '2026-01-01T00:00:00.000Z',
+  accountCount: 4,
+  accounts: [
+    { id: 'id1', name: 'alice@example.com', issuer: 'Example', secret: B32, algorithm: 'SHA1', digits: 6, period: 30, createdAt: 1, group: 'Work', pinned: true, sites: ['example.com', 'https://www.Test.org/login'] },
+    { id: 'id2', name: 'gabe', issuer: 'Steam', secret: B32_3, algorithm: 'SHA1', digits: 5, period: 30, createdAt: 2, type: 'steam' },
+    { id: 'id3', name: 'bob', issuer: 'Bank', secret: B32_2, algorithm: 'SHA256', digits: 7, period: 60, createdAt: 3 },
+    { id: 'id4', name: 'x', issuer: 'Odd', secret: B32, algorithm: 'SHA224', digits: 6, period: 30, createdAt: 4 },
+  ],
+})

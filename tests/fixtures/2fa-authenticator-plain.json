@@ -1,0 +1,54 @@
+{
+  "version": "2.0",
+  "exportDate": "2026-01-01T00:00:00.000Z",
+  "accountCount": 4,
+  "accounts": [
+    {
+      "id": "id1",
+      "name": "alice@example.com",
+      "issuer": "Example",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "createdAt": 1,
+      "group": "Work",
+      "pinned": true,
+      "sites": [
+        "example.com",
+        "https://www.Test.org/login"
+      ]
+    },
+    {
+      "id": "id2",
+      "name": "gabe",
+      "issuer": "Steam",
+      "secret": "MFRGGZDFMZTWQ2LK",
+      "algorithm": "SHA1",
+      "digits": 5,
+      "period": 30,
+      "createdAt": 2,
+      "type": "steam"
+    },
+    {
+      "id": "id3",
+      "name": "bob",
+      "issuer": "Bank",
+      "secret": "GEZDGNBVGY3TQOJQ",
+      "algorithm": "SHA256",
+      "digits": 7,
+      "period": 60,
+      "createdAt": 3
+    },
+    {
+      "id": "id4",
+      "name": "x",
+      "issuer": "Odd",
+      "secret": "JBSWY3DPEHPK3PXP",
+      "algorithm": "SHA224",
+      "digits": 6,
+      "period": 30,
+      "createdAt": 4
+    }
+  ]
+}
